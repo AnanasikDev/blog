@@ -398,12 +398,13 @@ export function mountStopwatch(body, ctx) {
     if (!anyOn) return;
     if (!u) {
       put('next', st.v.speed ? 'No more events ahead' : 'Speed is 0: time stands still', (x) => { nextText.textContent = x; });
-      put('fill', '0', (x) => { nextFill.style.width = `${x}%`; });
+      put('fill', '0', (x) => { nextFill.style.transform = `scaleX(${x})`; });
       return;
     }
     const name = u.e.label || (u.e.mode === 'every' ? `Every ${fmtShort(u.e.t)}` : 'Event');
     put('next', `Next: ${name} at ${fmtShort(u.at)} · in ${human(u.real)}`, (x) => { nextText.textContent = x; });
-    put('fill', (Math.max(0, Math.min(1, u.progress)) * 100).toFixed(1), (x) => { nextFill.style.width = `${x}%`; });
+    // scaleX instead of width: moves on the compositor, no layout per frame
+    put('fill', Math.max(0, Math.min(1, u.progress)).toFixed(3), (x) => { nextFill.style.transform = `scaleX(${x})`; });
     put('fillColor', u.e.color, (x) => nextEl.style.setProperty('--tk-ev', x));
   });
 }

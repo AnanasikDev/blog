@@ -19,6 +19,7 @@ const APPS = {
 let focusFromFullscreen = false;
 const focusButtons = [];
 const fsButtons = [];
+const perfButtons = [];
 
 function setFocus(on) {
   document.body.classList.toggle('tk-focus', on);
@@ -28,6 +29,25 @@ function setFocus(on) {
     setIcon(b, on ? 'unfocus' : 'focus');
     b.querySelector('.tk-btn-l').textContent = on ? 'Show panel' : 'Focus';
   }
+}
+
+// ---- performance mode: flat, opaque look with no blur, glow, gradients or animation,
+// and no site background, so each frame repaints as little as possible -------------------
+
+const PERF_KEY = 'timekit:perf';
+
+function setPerf(on) {
+  document.body.classList.toggle('tk-perf', on);
+  try { localStorage.setItem(PERF_KEY, on ? '1' : '0'); } catch { /* private mode etc. */ }
+  for (const b of perfButtons) {
+    b.classList.toggle('tk-on', on);
+    b.setAttribute('aria-pressed', String(on));
+    b.querySelector('.tk-btn-l').textContent = on ? 'Full effects' : 'Performance';
+  }
+}
+
+function savedPerf() {
+  try { return localStorage.getItem(PERF_KEY) === '1'; } catch { return false; }
 }
 
 function toggleFullscreen() {
@@ -73,11 +93,15 @@ export function mount(el, opts = {}) {
   bindGlobals();
 
   if (showBar) {
+    const perfBtn = h('button', { type: 'button', class: 'tk-btn tk-btn--ghost', title: 'Performance mode: a plain, fast look with no effects and no page background', 'aria-pressed': 'false' },
+      icon('bolt'), h('span', { class: 'tk-btn-l' }, 'Performance'));
+    perfBtn.addEventListener('click', () => setPerf(!document.body.classList.contains('tk-perf')));
+    perfButtons.push(perfBtn);
     const focusBtn = h('button', { type: 'button', class: 'tk-btn tk-btn--ghost', title: 'Hide the side panel and centre the content (Esc to leave)', 'aria-pressed': 'false' },
       icon('focus'), h('span', { class: 'tk-btn-l' }, 'Focus'));
     focusBtn.addEventListener('click', () => { focusFromFullscreen = false; setFocus(!document.body.classList.contains('tk-focus')); });
     focusButtons.push(focusBtn);
-    const bar = h('div', { class: 'tk-bar' }, focusBtn);
+    const bar = h('div', { class: 'tk-bar' }, perfBtn, focusBtn);
     if (document.documentElement.requestFullscreen) {
       const fsBtn = h('button', { type: 'button', class: 'tk-btn tk-btn--ghost', title: 'Full screen' }, icon('fullscreen'), h('span', { class: 'tk-btn-l' }, 'Full screen'));
       fsBtn.addEventListener('click', toggleFullscreen);
@@ -85,6 +109,7 @@ export function mount(el, opts = {}) {
       bar.append(fsBtn);
     }
     root.append(bar);
+    setPerf(savedPerf());
   }
 
   const frames = [], ticks = [];

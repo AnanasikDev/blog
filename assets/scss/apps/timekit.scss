@@ -24,6 +24,8 @@
   --tk-input: rgba(255, 255, 255, 0.55);
   --tk-ok: #2f9e78;
   --tk-err: #d64561;
+  --tk-solid: #ffffff;
+  --tk-solid-2: #f4f0f8;
 }
 
 @mixin dark {
@@ -45,6 +47,8 @@
   --tk-input: rgba(255, 255, 255, 0.04);
   --tk-ok: #6fe0b0;
   --tk-err: #ff7a90;
+  --tk-solid: #181a2c;
+  --tk-solid-2: #23263c;
 }
 
 .tk {
@@ -356,9 +360,11 @@ html[data-scheme="dark"] .tk[data-theme="auto"] { @include dark; }
 .tk .tk-status-speed { font-variant-numeric: tabular-nums; color: var(--tk-accent); font-weight: 600; }
 
 .tk .tk-next { width: 100%; max-width: r(30); margin-top: r(1.3); }
-.tk .tk-next-track { display: block; height: 3px; border-radius: 999px; background: var(--tk-track); overflow: hidden; }
+.tk .tk-next-track { display: block; height: 3px; border-radius: 999px; background: var(--tk-track); overflow: hidden; contain: strict; }
 .tk .tk-next-fill {
-  display: block; height: 100%; width: 0;
+  // the JS sets transform: scaleX(progress), which needs no layout or repaint
+  display: block; height: 100%; width: 100%;
+  transform: scaleX(0); transform-origin: left center;
   border-radius: inherit;
   background: linear-gradient(90deg, color-mix(in srgb, var(--tk-ev) 40%, transparent), var(--tk-ev));
   box-shadow: 0 0 10px var(--tk-ev);
@@ -493,3 +499,56 @@ body.tk-focus {
   .tk .tk-digits--clock { font-size: clamp(#{r(3.4)}, 10vw, #{r(7)}); }
   .tk .tk-sw-face { font-size: clamp(#{r(3.8)}, 13vw, #{r(9.5)}); }
 }
+
+// ---- performance mode (set on <body>) --------------------------------------------------------------
+// Each frame the digits change. With full effects that repaints gradient text with a glow filter,
+// inside a card whose backdrop blur has to be redone over a fixed, blended star background.
+// Here everything is opaque and flat, nothing animates on its own, and the digits sit in boxes
+// with fixed sizes (contain: strict) so a change inside them never reaches the rest of the page.
+
+html body.tk-perf { background: #121320 none !important; }
+html[data-scheme="light"] body.tk-perf { background-color: #ece8f2 !important; }
+
+body.tk-perf .tk {
+  --tk-surface: var(--tk-solid);
+  --tk-surface-2: var(--tk-solid-2);
+  --tk-border: var(--tk-hair);
+  --tk-shadow: none;
+  --tk-glow: transparent;
+
+  *, *::before, *::after {
+    transition: none !important;
+    box-shadow: none !important;
+    filter: none !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  // nothing that loops while running
+  .tk-running .tk-round--main,
+  .tk-running .tk-status-dot,
+  .tk-settings { animation: none; }
+
+  // flat colours instead of gradients
+  .tk-digits { background: none; color: var(--tk-fg); }
+  .tk-round--main, .tk-chip.tk-on, .tk-switch input:checked + .tk-switch-track { background: var(--tk-accent); }
+  .tk-next-fill { background: var(--tk-ev); }
+  .tk-card::after { background: var(--tk-ev); }
+  .tk-range::-webkit-slider-thumb { box-shadow: none; border: 2px solid var(--tk-accent); }
+  .tk-range::-moz-range-thumb { box-shadow: none; border: 2px solid var(--tk-accent); }
+
+  // less to look at
+  .tk-hint, .tk-evsec-d { display: none; }
+  .tk-card { margin-bottom: r(0.75); }
+  .tk-controls { margin: r(0.8) 0 r(1); }
+
+  // fixed-size boxes around the changing digits
+  .tk-sw-face { contain: strict; width: 100%; height: 1.2em; }
+  .tk-digits--clock { display: block; contain: strict; height: 1.1em; }
+  .tk-next-t { contain: content; }
+
+  // cues: the pulse only scales (no glow); flash, shake and the banner stay
+  .tk-fx-pulse .tk-digits--sw { animation-name: tk-pulse-lite; }
+}
+
+@keyframes tk-pulse-lite { 0%, 100% { transform: scale(1); } 35% { transform: scale(1.05); } }
