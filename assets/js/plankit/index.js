@@ -10,8 +10,10 @@ import { h, btn, clock, isoDate, download } from './dom.js';
 import * as S from './store.js';
 import { MANIFEST, OWN_FILES, seed } from './data.js';
 import { VIEWS, whereBox, risksBox } from './views.js';
+import { UI_KEY } from './planner.js';
 
 const VIEW_KEY = 'plankit:view';
+const PREF_KEYS = [VIEW_KEY, UI_KEY]; // localStorage choices that travel in an export
 const BACKUP_WARN_DAYS = 7;
 const exportKey = (store) => `plankit:export:${store.loc.kind}:${store.loc.name}`;
 
@@ -67,7 +69,9 @@ function createApp(root) {
 
   async function exportNow() {
     await flush();
-    download(`plankit-${store.loc.name.replace(/[^\w-]+/g, '_')}-${isoDate()}.json`, await S.exportBundle(store));
+    const prefs = {};
+    for (const k of PREF_KEYS) { const v = localStorage.getItem(k); if (v != null) prefs[k] = v; }
+    download(`plankit-${store.loc.name.replace(/[^\w-]+/g, '_')}-${isoDate()}.json`, await S.exportBundle(store, prefs));
     try { localStorage.setItem(exportKey(store), String(Date.now())); } catch { /* ignore */ }
     renderBackup();
   }
@@ -218,8 +222,25 @@ function createApp(root) {
     file.addEventListener('change', async () => {
       try {
         await flush();
-        const written = await S.importFiles(store, file.files);
-        setStatus(written.length ? `Imported ${written.length} file${written.length > 1 ? 's' : ''}` : 'Nothing to import in that file', !written.length);
+        const imp = await S.readImport(file.files);
+        file.value = '';
+        if (!imp.files.length) { setStatus('Nothing to import in that file', true); return; }
+        // An export is a whole setup: it replaces what is here, rather than mixing with it.
+        const replace = imp.bundles.length > 0;
+        if (replace) {
+          const b = imp.bundles[imp.bundles.length - 1];
+          const when = Number.isNaN(Date.parse(b.exported)) ? '' : `, ${new Date(b.exported).toLocaleString()}`;
+          if (!confirm(`Replace everything in ${store.label} with the export${b.from ? ` from ${b.from}` : ''}${when}?\n\n` +
+            'Tasks, pool, notes and settings here that aren’t in the export are deleted, sample data included. Export first if you want a copy of what is here now.')) {
+            setStatus('Import cancelled');
+            return;
+          }
+        }
+        const removed = await S.applyImport(store, imp.files, replace);
+        for (const k of PREF_KEYS) if (typeof imp.prefs[k] === 'string') localStorage.setItem(k, imp.prefs[k]);
+        if (replace) { viewId = localStorage.getItem(VIEW_KEY) || 'planner'; delete state.planner; renderTabs(); }
+        const n = imp.files.length;
+        setStatus(`Imported ${n} file${n > 1 ? 's' : ''}${removed.length ? `, removed ${removed.length} old` : ''}`);
         await renderView();
       } catch (e) { setStatus(`Import failed: ${e.message}`, true); }
       file.value = '';
@@ -229,7 +250,7 @@ function createApp(root) {
         h('div', null, h('span', { class: 'pk-label' }, 'Now using'), ' ', h('strong', null, store.label)),
         h('div', { class: 'pk-row' },
           btn('Export…', exportNow, 'pk-btn--small', { title: 'Download every file as one .json bundle' }),
-          btn('Import…', () => file.click(), 'pk-btn--small', { title: 'Load an exported bundle, or single files (same names are replaced)' }),
+          btn('Import…', () => file.click(), 'pk-btn--small', { title: 'Load an exported bundle (replaces everything here), or single files (same names are replaced)' }),
           file)),
       h('div', { class: 'pk-info-wrap' }, whereBox(store), risksBox()),
       await chooser(),

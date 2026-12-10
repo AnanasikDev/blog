@@ -11,7 +11,7 @@ import {
 import { SETTINGS, POOL, dayPath, weekPath, json, readDay, readPool, readWeek, readSettings } from './data.js';
 import { dot, prioPicker, catSelect, statusCell, timeInput, devCell, overview, closePopup, titleField, fitAll, fitHeight } from './ui.js';
 
-const UI_KEY = 'plankit:ui';
+export const UI_KEY = 'plankit:ui';
 const toDate = (iso) => { const [y, m, d] = iso.split('-').map(Number); return new Date(y, m - 1, d); };
 const fmt = (iso, o) => toDate(iso).toLocaleDateString(undefined, o);
 const short = (iso) => fmt(iso, { weekday: 'short', day: 'numeric' });

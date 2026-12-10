@@ -12,6 +12,8 @@
 //
 // The chosen location is remembered in IndexedDB and reopened on the next visit.
 
+import { MANIFEST, isOwn, manifest } from './data.js';
+
 const DB = 'plankit', KV = 'kv', LOC_KEY = 'location', OPFS_DIR = 'plankit';
 
 export const canPickFolder = typeof window.showDirectoryPicker === 'function';
@@ -184,29 +186,49 @@ export class Store {
 
 // ---- export / import / copy ---------------------------------------------------------------------
 
-export async function exportBundle(store) {
+// A bundle: { plankit, exported, from, files: { path: text }, prefs: { localStorage key: value } }.
+// Only PlanKit's own files go in (a picked folder may hold other things). prefs are the view and
+// sort choices the browser keeps in localStorage, so they move along with the data.
+const ownList = async (store) => (await store.list()).filter((f) => isOwn(f.path));
+
+export async function exportBundle(store, prefs = {}) {
   const files = {};
-  for (const f of await store.list()) files[f.path] = await store.read(f.path);
-  return JSON.stringify({ plankit: 1, exported: new Date().toISOString(), from: store.label, files }, null, 2);
+  for (const f of await ownList(store)) files[f.path] = await store.read(f.path);
+  return JSON.stringify({ plankit: 1, exported: new Date().toISOString(), from: store.label, files, prefs }, null, 2);
 }
 
-// Accepts PlanKit export bundles, or plain files (written under their own names). Returns paths written.
-export async function importFiles(store, fileList) {
-  const written = [];
+// Reads chosen files: PlanKit export bundles, or plain files (written under their own names).
+// → { files: [[path, text]], bundles: [{ from, exported }], prefs }
+export async function readImport(fileList) {
+  const out = { files: [], bundles: [], prefs: {} };
   for (const file of fileList) {
     const text = await file.text();
-    let bundle = null;
-    try { const j = JSON.parse(text); if (j && j.plankit && j.files && typeof j.files === 'object') bundle = j.files; } catch { /* not JSON */ }
-    const entries = bundle ? Object.entries(bundle) : [[file.name, text]];
-    for (const [path, content] of entries) {
-      if (typeof content !== 'string' || !safePath(path)) continue;
-      await store.write(path, content);
-      written.push(path);
-    }
+    let j = null;
+    try { j = JSON.parse(text); } catch { /* not JSON */ }
+    if (j && j.plankit && j.files && typeof j.files === 'object') {
+      out.bundles.push({ from: String(j.from ?? ''), exported: String(j.exported ?? '') });
+      out.files.push(...Object.entries(j.files).filter(([p]) => isOwn(p)));
+      if (j.prefs && typeof j.prefs === 'object') Object.assign(out.prefs, j.prefs);
+    } else out.files.push([file.name, text]);
   }
-  return written;
+  out.files = out.files.filter(([p, c]) => typeof c === 'string' && safePath(p));
+  return out;
+}
+
+// Writes the files. With replace, PlanKit's own files that aren't among them are deleted
+// afterwards (sample data, days the export doesn't have), so nothing old is mixed in.
+// Returns the paths deleted.
+export async function applyImport(store, files, replace) {
+  for (const [path, text] of files) await store.write(path, text);
+  const removed = [];
+  if (replace) {
+    const keep = new Set(files.map(([p]) => p));
+    for (const f of await ownList(store)) if (!keep.has(f.path)) { await store.remove(f.path); removed.push(f.path); }
+  }
+  if ((await store.read(MANIFEST)) == null) await store.write(MANIFEST, manifest()); // else it'd be re-seeded on the next open
+  return removed;
 }
 
 export async function copyAll(from, to) {
-  for (const f of await from.list()) await to.write(f.path, await from.read(f.path));
+  for (const f of await ownList(from)) await to.write(f.path, await from.read(f.path));
 }

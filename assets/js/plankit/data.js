@@ -18,6 +18,8 @@ export const SETTINGS = 'settings.json';
 export const POOL = 'tasks.json';
 export const NOTES = 'notes.md';
 export const OWN_FILES = [MANIFEST, SETTINGS, POOL, NOTES, 'days/', 'weeks/'];
+export const isOwn = (path) => OWN_FILES.some((o) => (o.endsWith('/') ? path.startsWith(o) : path === o));
+export const manifest = () => json({ app: 'plankit', version: 2, created: new Date().toISOString() });
 export const dayPath = (date) => `days/${date}.json`;
 export const weekPath = (monday) => `weeks/${monday}.json`;
 
@@ -77,7 +79,7 @@ const SAMPLE_DAYS = [
 export async function seed(store) {
   const today = isoDate();
   const monday = mondayOf(today);
-  await store.write(MANIFEST, json({ app: 'plankit', version: 2, created: new Date().toISOString() }));
+  await store.write(MANIFEST, manifest());
   await store.write(SETTINGS, json(normSettings(DEFAULT_SETTINGS)));
   await store.write(POOL, json({ tasks: [
     T('Migrate CI to the new runners', 'project', 'orange', 240),
