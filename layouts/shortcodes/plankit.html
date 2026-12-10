@@ -1,0 +1,20 @@
+{{- /*
+  PlanKit embed: task and time planning kept in plain local files, no server.
+    {{< plankit >}}
+  Params: theme (auto|light|dark), id
+  The JS/CSS are built from assets/ with Hugo Pipes. They are included on every use: a
+  .Page.Store "included" flag survives `hugo server` rebuilds and then drops the tags, and
+  a second copy is harmless (mount() skips elements that are already mounted).
+*/ -}}
+{{- $theme := .Get "theme" | default "auto" -}}
+{{- $opts := dict "targetPath" "js/plankit.js" "format" "iife" "target" "es2020" "minify" hugo.IsProduction -}}
+{{- $js := resources.Get "js/plankit/index.js" | js.Build $opts -}}
+{{- $css := resources.Get "scss/apps/plankit.scss" | toCSS (dict "targetPath" "css/plankit.css") -}}
+{{- if hugo.IsProduction -}}
+  {{- $js = $js | fingerprint -}}
+  {{- $css = $css | minify | fingerprint -}}
+{{- end }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}"{{ with $css.Data.Integrity }} integrity="{{ . }}"{{ end }}>
+<script defer src="{{ $js.RelPermalink }}"{{ with $js.Data.Integrity }} integrity="{{ . }}"{{ end }}></script>
+<div class="plankit-embed" data-plankit data-theme="{{ $theme }}"
+  {{- with .Get "id" }} id="{{ . }}"{{ end }}></div>
