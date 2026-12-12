@@ -50,3 +50,78 @@ h2, h3 {
     margin-inline: 0;
   }
 }
+
+/* --- PDF embed ({{< pdf >}} shortcode) --- */
+.article-content .pdf-embed {
+  margin: 1.5rem 0;
+  border: 1px solid var(--card-separator-color);
+  border-radius: var(--card-border-radius);
+  overflow: hidden;
+  background: var(--card-background);
+}
+
+.pdf-embed__bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  border-bottom: 1px solid var(--card-separator-color);
+}
+
+.pdf-embed__title {
+  font-weight: bold;
+  color: var(--card-text-color-main);
+  overflow-wrap: anywhere;
+}
+
+.pdf-embed__size {
+  font-weight: normal;
+  color: var(--card-text-color-secondary);
+}
+
+.pdf-embed__actions {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.article-content .pdf-embed__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.3rem 0.8rem;
+  border-radius: var(--tag-border-radius);
+  background: var(--accent-color);
+  color: var(--accent-color-text);
+  text-decoration: none;
+  line-height: 1.6;
+
+  &:hover {
+    background: var(--accent-color-darker);
+    color: var(--accent-color-text);
+  }
+
+  svg {
+    width: 18px;
+    height: 18px;
+  }
+}
+
+.pdf-embed__frame {
+  display: block;
+  width: 100%;
+  max-height: 85vh;
+  border: 0;
+}
+
+/* Phone browsers mostly can't show an inline PDF: keep only the buttons */
+@media (max-width: 600px) {
+  .pdf-embed__frame {
+    display: none;
+  }
+
+  .pdf-embed__bar {
+    border-bottom: 0;
+  }
+}

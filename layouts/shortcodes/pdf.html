@@ -1,0 +1,50 @@
+{{- /*
+  Embed a PDF with an inline preview plus Open / Download buttons.
+
+  Usage (PDF placed next to the post's index.md):
+    {{< pdf src="lecture.pdf" >}}
+    {{< pdf src="lecture.pdf" title="Lecture slides" height="900" page="3" >}}
+    {{< pdf src="lecture.pdf" preview="false" >}}   (buttons only, no preview)
+
+  src     - file in the page bundle, a path under static/, or a full URL
+  title   - text shown in the bar (defaults to the file name)
+  height  - preview height in px (default 800)
+  page    - page to open the preview on
+  preview - "false" to hide the inline preview
+*/ -}}
+{{- $src := .Get "src" | default (.Get 0) -}}
+{{- if not $src -}}
+  {{- errorf "pdf shortcode: missing src in %s" .Page.File.Path -}}
+{{- end -}}
+{{- $url := $src -}}
+{{- $size := "" -}}
+{{- with .Page.Resources.Get $src -}}
+  {{- $url = .RelPermalink -}}
+  {{- $bytes := float (len .Content) -}}
+  {{- if ge $bytes 1048576.0 -}}
+    {{- $size = printf "%s MB" (lang.FormatNumber 1 (div $bytes 1048576)) -}}
+  {{- else -}}
+    {{- $size = printf "%s KB" (lang.FormatNumber 0 (math.Max 1 (div $bytes 1024))) -}}
+  {{- end -}}
+{{- else -}}
+  {{- if not (or (hasPrefix $src "http") (hasPrefix $src "/")) -}}
+    {{- warnf "pdf shortcode: %q not found next to %s yet; the link will be broken until it is added" $src .Page.File.Path -}}
+  {{- end -}}
+{{- end -}}
+{{- $name := path.Base $src -}}
+{{- $title := .Get "title" | default $name -}}
+{{- $height := .Get "height" | default "800" -}}
+{{- $fragment := "#view=FitH" -}}
+{{- with .Get "page" }}{{ $fragment = printf "#page=%v&view=FitH" . }}{{ end -}}
+<div class="pdf-embed">
+  <div class="pdf-embed__bar">
+    <span class="pdf-embed__title">{{ $title }}{{ with $size }} <span class="pdf-embed__size">· PDF, {{ . }}</span>{{ end }}</span>
+    <span class="pdf-embed__actions">
+      <a class="pdf-embed__btn" href="{{ $url }}" target="_blank" rel="noopener">{{ partial "helper/icon" "link" }}Open</a>
+      <a class="pdf-embed__btn" href="{{ $url }}" download="{{ $name }}">{{ partial "helper/icon" "download" }}Download</a>
+    </span>
+  </div>
+  {{- if ne (.Get "preview") "false" }}
+  <iframe class="pdf-embed__frame" src="{{ $url }}{{ $fragment }}" title="{{ $title }}" loading="lazy" style="height: {{ $height }}px"></iframe>
+  {{- end }}
+</div>
