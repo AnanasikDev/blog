@@ -61,7 +61,7 @@ export function reviewView(app, params = {}) {
   function progressBar() {
     const n = session.queue.length, i = session.i;
     return h('div', { class: 'tl-progress', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': n, 'aria-valuenow': i },
-      h('div', { class: 'tl-progress-bar', style: { width: `${(i / n) * 100}%` } }),
+      h('div', { class: 'tl-progress-track' }, h('div', { class: 'tl-progress-bar', style: { width: `${(i / n) * 100}%` } })),
       h('span', { class: 'tl-progress-t' }, `${i} / ${n}`),
       btn(L('Stop', 'Stop'), () => finish(true), 'tl-btn--small tl-btn--quiet', { title: L('Stoppen; je antwoorden zijn bewaard', 'Stop; your answers are saved') }));
   }

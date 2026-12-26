@@ -75,7 +75,7 @@ export function dehetView(app) {
     const fb = h('div', { class: 'tl-dehet-fb', role: 'status', 'aria-live': 'polite' });
     const choose = (a) => answer(a, fb);
     clear(el).append(
-      h('div', { class: 'tl-progress' }, h('div', { class: 'tl-progress-bar', style: { width: `${(i / items.length) * 100}%` } }), h('span', { class: 'tl-progress-t' }, `${i + 1} / ${items.length}`),
+      h('div', { class: 'tl-progress' }, h('div', { class: 'tl-progress-track' }, h('div', { class: 'tl-progress-bar', style: { width: `${(i / items.length) * 100}%` } })), h('span', { class: 'tl-progress-t' }, `${i + 1} / ${items.length}`),
         btn(L('Stop', 'Stop'), () => results(true), 'tl-btn--small tl-btn--quiet')),
       h('div', { class: 'tl-card tl-qcard tl-center' },
         h('p', { class: 'tl-muted' }, L('de of het?', 'de or het?')),
