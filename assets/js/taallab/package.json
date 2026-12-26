@@ -1,0 +1,1 @@
+{ "type": "module", "private": true, "description": "Taallab sources (ES modules; the type field lets Node run the tests in tools/taallab/test)" }

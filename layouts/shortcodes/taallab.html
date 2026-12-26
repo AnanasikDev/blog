@@ -1,0 +1,23 @@
+{{- /*
+  Taallab embed: a Dutch learning workshop (dictionary, word bank, review, de/het, reader).
+    {{< taallab >}}
+  Everything a visitor saves stays in their browser (IndexedDB). The dictionary is static JSON in
+  static/taallab/dict (rebuilt with tools/taallab/build_dict.py; see tools/taallab/README.md).
+  The service worker is published next to the page, so its scope covers the page (offline use).
+  The JS/CSS are built from assets/ with Hugo Pipes and included on every use (see plankit.html).
+*/ -}}
+{{- $opts := dict "targetPath" "js/taallab.js" "format" "iife" "target" "es2020" "minify" hugo.IsProduction -}}
+{{- $js := resources.Get "js/taallab/index.js" | js.Build $opts -}}
+{{- $css := resources.Get "scss/apps/taallab.scss" | toCSS (dict "targetPath" "css/taallab.css") -}}
+{{- if hugo.IsProduction -}}
+  {{- $js = $js | fingerprint -}}
+  {{- $css = $css | minify | fingerprint -}}
+{{- end -}}
+{{- $meta := dict -}}
+{{- with os.ReadFile "static/taallab/dict/meta.json" }}{{ $meta = . | transform.Unmarshal }}{{ end -}}
+{{- $pagePath := strings.TrimPrefix (relURL "") .Page.RelPermalink -}}
+{{- $sw := resources.Get "js/taallab/sw.js" | resources.Copy (printf "%staallab-sw.js" $pagePath) }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}"{{ with $css.Data.Integrity }} integrity="{{ . }}"{{ end }}>
+<script defer src="{{ $js.RelPermalink }}"{{ with $js.Data.Integrity }} integrity="{{ . }}"{{ end }}></script>
+<div class="taallab-embed" data-taallab data-base="{{ relURL "taallab/" }}" data-dictv="{{ $meta.version | default "dev" }}" data-sw="{{ $sw.RelPermalink }}"></div>
+<noscript>Taallab needs JavaScript. / Taallab heeft JavaScript nodig.</noscript>
