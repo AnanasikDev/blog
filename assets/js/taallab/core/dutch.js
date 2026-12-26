@@ -1,35 +1,42 @@
-// Taallab — Dutch grammar rules used for explanations and checks. These rules explain answers;
-// the answers themselves (articles, plurals, verb forms) come from the dictionary data.
+// Taallab — Dutch grammar rules, used only to explain answers. The answers themselves (articles, plurals, verb
+// forms, adjective forms) always come from the checked dictionary data, never from these rules.
+//
+// Every rule names its source (see refs.js; ANS = Algemene Nederlandse Spraakkunst). Where the ANS says "meestal",
+// the app says "meestal" too: such a rule is a tendency, and the app only shows it when the data agrees with it.
+// An explanation is only shown when the rule gives exactly the form the data has; otherwise the app says the form
+// has to be learnt.
 
 const VOWELS = 'aeiouy';
 const isV = (c) => VOWELS.includes(c);
 const DIPH = ['ij', 'ei', 'ui', 'ou', 'au', 'oe', 'ie', 'eu'];
 
-// Unstressed prefixes: no ge- in the participle (vergeten, betaald, ontmoet).
+// ANS 2.3.2.7: no ge- after the unstressed prefixes be-, er-, ge-, her-, ont-, ver-.
 export const NO_GE = ['be', 'ge', 'her', 'ont', 'er', 'ver'];
 
-// Separable particles, longest first so "terug" wins over "te".
+// Separable particles, longest first so "terug" wins over "te". Only used to split a verb the dictionary marks as
+// separable (v.sep) or to recognise a learner's form; never to decide that a verb is separable.
 export const PARTICLES = ['tegemoet', 'samen', 'terug', 'tegen', 'langs', 'voorbij', 'achter', 'binnen', 'buiten',
   'mee', 'door', 'over', 'onder', 'voor', 'weg', 'toe', 'aan', 'af', 'bij', 'in', 'na', 'om', 'op', 'uit', 'vast',
   'thuis', 'open', 'dicht', 'kapot', 'schoon', 'neer', 'mis', 'los', 'stil', 'goed', 'fout', 'klaar', 'vrij'];
 
-// 't kofschip (and x): a stem ending in one of these gets -t / -te, otherwise -d / -de.
-const KOFSCHIP = ['t', 'k', 'f', 's', 'ch', 'p', 'x'];
+// ANS 2.3.2.7 / 2.3.2.8.iii: -t / -te when the (abstract) stem ends in t, k, f, s, ch or p ('t kofschip).
+const KOFSCHIP = ['t', 'k', 'f', 's', 'ch', 'p'];
 
-// Infinitive → stem, with the spelling rules: zitten → zit, maken → maak, leven → leef, reizen → reis.
-// Returns { stem, base } where base is the stem before v→f / z→s (needed for the kofschip choice).
+// Infinitive → stem, following ANS 2.3.2.3: drop -en / -n; komen → kom; gaan → ga, slaan → sla, staan → sta,
+// zien → zie, doen → doe, zijn → zij; aa/ee/oo/uu double in a closed syllable (maken → maak) but u before w stays
+// single (huwen → huw); no double consonant at the end of a syllable (zitten → zit); v/z → f/s (leven → leef).
+// Returns { stem, base }: base is the abstract stem before v → f / z → s, which decides kofschip.
 export function stemOf(inf) {
   let w = String(inf).toLowerCase();
-  if (/^(gaan|staan|slaan|zien|doen)$/.test(w)) return { stem: w.slice(0, -1), base: w.slice(0, -1) };
+  const fixed = { gaan: 'ga', slaan: 'sla', staan: 'sta', zien: 'zie', doen: 'doe', zijn: 'zij', komen: 'kom' };
+  if (fixed[w]) return { stem: fixed[w], base: fixed[w] };
   if (w.endsWith('en')) w = w.slice(0, -2);
   else if (w.endsWith('n')) w = w.slice(0, -1);
   let base = w;
-  // double consonant at the end → single (zitten → zit, bakken → bak)
   if (w.length > 2 && w.at(-1) === w.at(-2) && !isV(w.at(-1))) { w = w.slice(0, -1); base = w; }
   else {
-    // open syllable with one vowel → closed syllable with two (maken → maak, lopen → loop)
     const m = w.match(/^(.*?[^aeiouy]|)([aeiou])([^aeiouy]+)$/);
-    if (m && m[3].length === 1 && !DIPH.some((d) => w.endsWith(d + m[3])) && !(m[2] === 'e' && isUnstressedEnding(w))) {
+    if (m && m[3].length === 1 && m[3] !== 'w' && !DIPH.some((d) => w.endsWith(d + m[3])) && !(m[2] === 'e' && isUnstressedEnding(w))) {
       w = m[1] + m[2] + m[2] + m[3];
       base = w;
     }
@@ -39,7 +46,7 @@ export function stemOf(inf) {
   return { stem: w, base };
 }
 
-// -el, -er, -en endings with a schwa: wandelen → wandel, not wandeel; antwoorden is fine anyway.
+// -el, -er, -en, -em with a schwa: wandelen → wandel, not wandeel.
 function isUnstressedEnding(w) {
   return /[^aeiou](el|er|en|em)$/.test(w) && w.length > 4;
 }
@@ -49,9 +56,8 @@ export function kofschipT(base) {
   return KOFSCHIP.some((c) => b.endsWith(c));
 }
 
-// The prefix of a verb that takes no ge-, if any (on the part after a separable particle).
-// The rest must look like a verb of its own: at least 4 letters (not beven = be+ven), no doubled
-// consonant at the start (not bellen), no diphthong across the join (not beuken, geeuwen).
+// The unstressed prefix of a verb (ANS 2.3.2.7), if any. The rest must look like a verb of its own: at least
+// 4 letters (not beven = be+ven), no doubled consonant at the start (not bellen), no diphthong across the join.
 export function unstressedPrefix(verb) {
   const v = String(verb).toLowerCase();
   return NO_GE.find((p) => {
@@ -70,8 +76,8 @@ export function splitParticle(inf) {
   return { particle: '', verb: w };
 }
 
-// Weak (regular) forms built by rule. For strong verbs the data has the real forms; the rule shows what
-// a learner might wrongly build ("gedrinkt").
+// What the regular rule (ANS 2.3.2.7, 2.3.2.8.iii) gives. Used (1) to recognise a learner's form built by this rule
+// ("gedrinkt"), and (2) to explain a form only when the data has exactly this form.
 export function weakForms(inf, { separable = null } = {}) {
   let particle = '', verb = inf.toLowerCase();
   if (separable) ({ particle, verb } = typeof separable === 'string' ? { particle: separable, verb: verb.slice(separable.length) } : splitParticle(verb));
@@ -81,30 +87,34 @@ export function weakForms(inf, { separable = null } = {}) {
   const pastSg = stem + (t ? 'te' : 'de');
   const ge = unstressedPrefix(verb) ? '' : 'ge';
   const pp = particle + ge + stem + (endsTD ? '' : t ? 't' : 'd');
-  return { stem, base, t, pastSg, pastPl: pastSg + 'n', pp, ge: !!ge, particle };
+  const pres3 = particle ? null : stem + (/t$/.test(stem) ? '' : 't');
+  return { stem, base, t, pastSg, pastPl: pastSg + 'n', pp, pres3, ge: !!ge, particle };
 }
 
-// One-line explanation of a verb form: why it looks the way it does.
-// kind: 'pp' | 'past' | 'pres3' | 'pres1'; actual: the right form; v: dictionary verb data { t, ps, pp, aux, sep }.
+const sameForm = (a, b) => String(a || '').toLowerCase() === String(b || '').toLowerCase();
+
+// One-line explanation of a verb form, with its source, or a plain "learn this form" when the rule does not give
+// exactly the data's form. kind: 'pp' | 'past' | 'pres3' | 'pres1'; actual: the right form from the data;
+// v: dictionary verb data { t, sep, f: { ps, pp, ... }, aux }.
 export function explainVerb(inf, kind, actual, v = null) {
   const separable = v?.sep || null;
   const w = weakForms(inf, { separable });
-  const strongByData = v && (v.t === 'st' || v.t === 'irr');
-  const strongByRule = kind === 'pp' ? actual !== w.pp : kind === 'past' ? ![w.pastSg, w.pastPl].includes(actual) : false;
-  const strong = v && v.t ? strongByData && strongByRule : strongByRule;
+  const f = v?.f || {};
+  const ps = (f.ps || [v?.ps])[0], pp = (f.pp || [v?.pp])[0];
   const aux = v ? (v.aux === 'z' ? 'is ' : v.aux === 'hz' ? 'is/heeft ' : 'heeft ') : '';
-  const parts3 = v && v.ps && v.pp ? `${inf} – ${v.ps} – ${aux}${v.pp}` : null;
-  if (kind === 'pp' || kind === 'past') {
-    if (strong) {
-      return parts3
-        ? { nl: `Sterk werkwoord, leer de rij: ${parts3}.`, en: `Strong verb, learn the series: ${parts3}.` }
-        : { nl: 'Sterk of onregelmatig werkwoord: deze vorm moet je leren.', en: 'Strong or irregular verb: learn this form.' };
-    }
-  }
+  const series = ps && pp ? `${inf} – ${ps} – ${aux}${pp}` : null;
+  const learn = {
+    nl: series ? `Deze vorm volgt de regel niet; leer de rij: ${series}.` : 'Deze vorm volgt de regel niet: leer hem uit je hoofd.',
+    en: series ? `This form does not follow the rule; learn the series: ${series}.` : 'This form does not follow the rule: learn it.',
+    ref: 'irregular',
+  };
   if (kind === 'pp') {
-    const suf = /[td]$/.test(w.stem) ? '' : w.t ? ' + t' : ' + d';
-    const why = /[td]$/.test(w.stem) ? `de stam eindigt al op ${w.stem.at(-1)}` : w.t ? `${lastSound(w.base)} zit in ’t kofschip` : `${lastSound(w.base)} zit niet in ’t kofschip`;
-    const whyEn = /[td]$/.test(w.stem) ? `the stem already ends in ${w.stem.at(-1)}` : w.t ? `${lastSound(w.base)} is in ’t kofschip` : `${lastSound(w.base)} is not in ’t kofschip`;
+    if (!sameForm(actual, w.pp)) return learn;
+    const td = /[td]$/.test(w.stem);
+    const suf = td ? '' : w.t ? ' + t' : ' + d';
+    const last = lastSound(w.base);
+    const why = td ? `de stam eindigt al op ${w.stem.at(-1)}` : w.t ? `${last} zit in ’t kofschip` : `${last} zit niet in ’t kofschip`;
+    const whyEn = td ? `the stem already ends in ${w.stem.at(-1)}` : w.t ? `${last} is in ’t kofschip` : `${last} is not in ’t kofschip`;
     const verb = w.particle ? inf.slice(w.particle.length) : inf;
     const pre = `${w.particle ? w.particle + ' + ' : ''}${w.ge ? 'ge + ' : ''}`;
     const noGe = !w.ge ? ` Geen ge-: ${unstressedPrefix(verb)}- is onbeklemtoond.` : '';
@@ -112,15 +122,27 @@ export function explainVerb(inf, kind, actual, v = null) {
     const sepNote = w.particle ? ` Scheidbaar: ge- komt na ${w.particle}.` : '';
     const sepNoteEn = w.particle ? ` Separable: ge- goes after ${w.particle}.` : '';
     return {
-      nl: `Zwak werkwoord: ${pre}stam ${w.stem}${suf} (${why}).${noGe}${sepNote}`,
-      en: `Weak verb: ${pre}stem ${w.stem}${suf} (${whyEn}).${noGeEn}${sepNoteEn}`,
+      nl: `Regelmatig: ${pre}stam ${w.stem}${suf} (${why}).${noGe}${sepNote}`,
+      en: `Regular: ${pre}stem ${w.stem}${suf} (${whyEn}).${noGeEn}${sepNoteEn}`,
+      ref: 'pp',
     };
   }
   if (kind === 'past') {
-    return { nl: `Zwak werkwoord: stam ${w.stem} + ${w.t ? 'te(n)' : 'de(n)'} (${lastSound(w.base)} ${w.t ? 'zit' : 'zit niet'} in ’t kofschip).`, en: `Weak verb: stem ${w.stem} + ${w.t ? 'te(n)' : 'de(n)'}.` };
+    if (w.particle || ![w.pastSg, w.pastPl].some((x) => sameForm(actual, x))) return learn;
+    return {
+      nl: `Regelmatig: stam ${w.stem} + ${w.t ? 'te(n)' : 'de(n)'} (${lastSound(w.base)} ${w.t ? 'zit' : 'zit niet'} in ’t kofschip).`,
+      en: `Regular: stem ${w.stem} + ${w.t ? 'te(n)' : 'de(n)'} (${lastSound(w.base)} ${w.t ? 'is' : 'is not'} in ’t kofschip).`,
+      ref: 'imperfectum',
+    };
   }
-  if (kind === 'pres3') return { nl: `Hij/zij/het: stam + t (${w.stem}${/t$/.test(w.stem) ? '' : 't'}).`, en: `He/she/it: stem + t.` };
-  if (kind === 'pres1') return { nl: `Ik-vorm = de stam (${w.stem}).`, en: `The I-form is the stem (${w.stem}).` };
+  if (kind === 'pres3') {
+    if (!w.pres3 || !sameForm(actual, w.pres3)) return null;
+    return { nl: `Hij/zij/het: stam + t (${w.pres3}).`, en: 'He/she/it: stem + t.', ref: 'presens' };
+  }
+  if (kind === 'pres1') {
+    if (w.particle || !sameForm(actual, w.stem)) return null;
+    return { nl: `Ik-vorm = de stam (${w.stem}).`, en: `The I-form is the stem (${w.stem}).`, ref: 'presens' };
+  }
   return null;
 }
 
@@ -128,144 +150,167 @@ function lastSound(base) {
   return base.endsWith('ch') ? 'ch' : base.at(-1);
 }
 
-// ---- spelling: open and closed syllables --------------------------------------------------------------
+// ---- spelling ----------------------------------------------------------------------------------------------
 
-// If `given` differs from `expected` only by vowel or consonant doubling, explain the rule.
+// If `given` differs from `expected` only in vowel or consonant doubling or ei/ij, au/ou, say what differs.
+// Only the open/closed syllable rule is stated as a rule (ANS 2.3.2.3); the rest just names the difference.
 export function spellingRule(given, expected) {
   const g = given.toLowerCase(), e = expected.toLowerCase();
   if (g === e) return null;
-  // maaken for maken: a doubled vowel in an open syllable
   const undoubleV = (s) => s.replace(/(aa|ee|oo|uu)(?=[^aeiouy][aeiouy])/g, (m) => m[0]);
-  if (undoubleV(g) === e) return { kind: 'open', nl: 'Open lettergreep (eindigt op een klinker): één letter, bv. sla-pen, ma-ken.', en: 'Open syllable (ends in a vowel): one vowel letter, e.g. sla-pen.' };
-  // won for woon: a long vowel in a closed syllable needs two letters
+  if (undoubleV(g) === e) {
+    return { kind: 'open', ref: 'stam', nl: 'aa, ee, oo, uu schrijf je enkel in een open lettergreep (die eindigt op een klinker): ma-ken, le-ven.', en: 'aa, ee, oo, uu are written single in an open syllable (ending in a vowel): ma-ken, le-ven.' };
+  }
   for (const v of ['a', 'e', 'o', 'u']) {
     for (let i = 0; i < e.length - 1; i++) {
       if (e[i] === v && e[i + 1] === v && g === e.slice(0, i) + e.slice(i + 1)) {
-        return { kind: 'closed', nl: `Gesloten lettergreep met een lange klank: twee letters (${expected}).`, en: `Closed syllable with a long vowel: write it twice (${expected}).` };
+        return { kind: 'closed', ref: 'stam', nl: `aa, ee, oo, uu schrijf je dubbel in een gesloten lettergreep (die eindigt op een medeklinker): ${expected}.`, en: `aa, ee, oo, uu are written double in a closed syllable (ending in a consonant): ${expected}.` };
       }
     }
   }
-  // ziten for zitten / zittten: short vowel before an open syllable needs a double consonant
   const single = (s) => s.replace(/([^aeiouy])\1/g, '$1');
   if (single(g) === single(e) && g !== e) {
-    return { kind: 'double', nl: 'Korte klank voor een lettergreep: dubbele medeklinker (zit-ten), lange klank: één (ma-ken).', en: 'Short vowel before another syllable: double the consonant (zit-ten).' };
+    return { kind: 'double', nl: `Eén of twee medeklinkers: ${expected}.`, en: `One or two consonants: ${expected}.` };
   }
-  // ij / ei, au / ou: same sound, two spellings
   const sound = (s) => s.replace(/ei/g, 'ij').replace(/au/g, 'ou');
-  if (sound(g) === sound(e)) return { kind: 'sound', nl: 'Zelfde klank, andere spelling: ei/ij en au/ou moet je per woord leren.', en: 'Same sound, different spelling: learn ei/ij and au/ou per word.' };
+  if (sound(g) === sound(e)) return { kind: 'sound', nl: `ei/ij of au/ou: ${expected}.`, en: `ei/ij or au/ou: ${expected}.` };
   return null;
 }
 
-// ---- German interference ----------------------------------------------------------------------------
+// ---- German interference -------------------------------------------------------------------------------------
 
-// German words (and German-Dutch blends) a German speaker writes by accident → Dutch.
+// German word → Dutch, for a German speaker who types German by accident. Each pair was checked: the German and
+// the Dutch word are both given as translations of one English Wiktionary entry (wiktextract, December 2026).
+// German words that are also Dutch words in the OpenTaal list (was, wie, viel, wo, nicht, immer, gut, kommen …) are
+// left out: typing them is not necessarily German. Inflected German forms (ist, gesehen) could not be checked
+// this way and are left out.
 export const GERMAN = {
-  bin: 'ben', bist: 'bent', ist: 'is', sind: 'zijn', und: 'en', ich: 'ik', nicht: 'niet', auch: 'ook', sehr: 'heel / erg',
-  schon: 'al', nur: 'alleen / maar', immer: 'altijd', heute: 'vandaag', gestern: 'gisteren', jetzt: 'nu', vielleicht: 'misschien',
-  kino: 'bioscoop', trotz: 'ondanks', lernen: 'leren', eigentlich: 'eigenlijk', eigentlijk: 'eigenlijk', natürlich: 'natuurlijk',
-  kaufen: 'kopen', sprechen: 'spreken', schreiben: 'schrijven', bekommen: 'krijgen', gross: 'groot', groß: 'groot',
-  zeit: 'tijd', fragen: 'vragen', machen: 'maken', gut: 'goed', weil: 'omdat', dass: 'dat', aber: 'maar', oder: 'of',
-  wenn: 'als', also: 'dus', mädchen: 'meisje', frau: 'vrouw', schön: 'mooi', bitte: 'alsjeblieft', danke: 'dank je',
-  arbeit: 'werk', wichtig: 'belangrijk', fertig: 'klaar', zusammen: 'samen', woche: 'week', jahr: 'jaar', tisch: 'tafel',
-  stuhl: 'stoel', brot: 'brood', wasser: 'water', zeitung: 'krant', buch: 'boek', haus: 'huis', strasse: 'straat',
-  straße: 'straat', zug: 'trein', bahnhof: 'station', essen: 'eten', trinken: 'drinken', wohnen: 'wonen', gehen: 'gaan',
-  kommen: 'komen', sehen: 'zien', wissen: 'weten', können: 'kunnen', müssen: 'moeten', wollen: 'willen', dürfen: 'mogen',
-  fahren: 'rijden / gaan', fliegen: 'vliegen', spielen: 'spelen', suchen: 'zoeken', finden: 'vinden', bezahlen: 'betalen',
-  einkaufen: 'boodschappen doen', erzählen: 'vertellen', zeigen: 'laten zien', glauben: 'geloven / denken', bleiben: 'blijven',
-  verstehen: 'begrijpen / verstaan', vergessen: 'vergeten', geschrieben: 'geschreven', gesehen: 'gezien', gegessen: 'gegeten',
-  gelernt: 'geleerd', gemacht: 'gemaakt', gekauft: 'gekocht', gesprochen: 'gesproken', bekommt: 'krijgt', jemand: 'iemand',
-  niemand: 'niemand', etwas: 'iets', nichts: 'niets', viel: 'veel', wenig: 'weinig', ganz: 'helemaal', zwischen: 'tussen',
-  ohne: 'zonder', durch: 'door', gegen: 'tegen', über: 'over', unter: 'onder', neben: 'naast', hinter: 'achter',
-  warum: 'waarom', wie: 'hoe (in het Duits: wie = hoe)', wer: 'wie', wo: 'waar', was: 'wat', welche: 'welke',
+  und: 'en', ich: 'ik', auch: 'ook', sehr: 'heel / erg', schon: 'al', nur: 'alleen / maar', heute: 'vandaag',
+  gestern: 'gisteren', jetzt: 'nu', vielleicht: 'misschien', kino: 'bioscoop', trotz: 'ondanks', lernen: 'leren',
+  eigentlich: 'eigenlijk', 'natürlich': 'natuurlijk', kaufen: 'kopen', sprechen: 'spreken', schreiben: 'schrijven',
+  bekommen: 'krijgen', 'groß': 'groot', zeit: 'tijd', fragen: 'vragen', machen: 'maken', weil: 'omdat', dass: 'dat',
+  aber: 'maar', oder: 'of', wenn: 'als', also: 'dus', 'mädchen': 'meisje', frau: 'vrouw', 'schön': 'mooi',
+  bitte: 'alsjeblieft', danke: 'dank je', arbeit: 'werk', fertig: 'klaar', zusammen: 'samen', woche: 'week',
+  jahr: 'jaar', tisch: 'tafel', stuhl: 'stoel', brot: 'brood', zeitung: 'krant', buch: 'boek', haus: 'huis',
+  'straße': 'straat', zug: 'trein', bahnhof: 'station', trinken: 'drinken', wohnen: 'wonen', gehen: 'gaan',
+  sehen: 'zien', 'können': 'kunnen', 'müssen': 'moeten', 'dürfen': 'mogen', fahren: 'rijden', fliegen: 'vliegen',
+  spielen: 'spelen', suchen: 'zoeken', finden: 'vinden', bezahlen: 'betalen', einkaufen: 'boodschappen doen',
+  'erzählen': 'vertellen', zeigen: 'laten zien', glauben: 'geloven / denken', bleiben: 'blijven',
+  verstehen: 'begrijpen / verstaan', vergessen: 'vergeten', gelernt: 'geleerd', gesprochen: 'gesproken',
+  jemand: 'iemand', etwas: 'iets', nichts: 'niets', wenig: 'weinig', ganz: 'helemaal', zwischen: 'tussen',
+  ohne: 'zonder', durch: 'door', gegen: 'tegen', 'über': 'over', unter: 'onder', neben: 'naast', hinter: 'achter',
+  warum: 'waarom', wer: 'wie',
 };
 
-// Dutch words that look like German or English words but mean something else (false friends).
-export const FALSE_FRIENDS = [
-  { nl: 'malen', de: 'malen (schilderen)', note: { nl: 'malen = fijnmaken (koffie malen) of zich zorgen maken; tekenen/schilderen = malen in het Duits.', en: 'malen = to grind or to worry; German malen = tekenen/schilderen.' } },
-  { nl: 'trots', de: 'trotz', note: { nl: 'trots = proud. Duits trotz = ondanks.', en: 'trots = proud. German trotz = ondanks (despite).' } },
-  { nl: 'wie', de: 'wie', note: { nl: 'wie = who. Duits wie = hoe.', en: 'wie = who. German wie = hoe (how).' } },
-  { nl: 'bellen', en: 'bell', note: { nl: 'bellen = (op)bellen, telefoneren, of aanbellen.', en: 'bellen = to phone, or ring a doorbell.' } },
-  { nl: 'bekomen', de: 'bekommen', note: { nl: 'bekomen = bijkomen (van de schrik). krijgen = Duits bekommen.', en: 'bekomen = to recover; German bekommen = krijgen.' } },
-  { nl: 'kosten', note: { nl: 'kosten = cost; proeven = Duits kosten.', en: 'kosten = to cost; German kosten (taste) = proeven.' } },
-  { nl: 'winkel', de: 'Winkel', note: { nl: 'winkel = shop. Duits Winkel = hoek.', en: 'winkel = shop. German Winkel = hoek (corner).' } },
-  { nl: 'slim', en: 'slim', note: { nl: 'slim = smart. Engels slim = slank/dun.', en: 'slim = clever. English slim = slank.' } },
-  { nl: 'eventueel', en: 'eventually', note: { nl: 'eventueel = possibly/if needed. Engels eventually = uiteindelijk.', en: 'eventueel = possibly. English eventually = uiteindelijk.' } },
-  { nl: 'brutaal', en: 'brutal', note: { nl: 'brutaal = cheeky, rude. Engels brutal = wreed.', en: 'brutaal = cheeky. English brutal = wreed.' } },
-  { nl: 'raar', de: 'rar', note: { nl: 'raar = strange. Duits rar = zeldzaam.', en: 'raar = weird. German rar = zeldzaam (rare).' } },
-  { nl: 'enkel', de: 'Enkel', note: { nl: 'enkel = ankle, of: alleen. Duits Enkel = kleinkind.', en: 'enkel = ankle / only. German Enkel = kleinkind.' } },
-  { nl: 'bang', note: { nl: 'bang = scared (bang zijn voor). Geen knal.', en: 'bang = afraid.' } },
-  { nl: 'durven', de: 'dürfen', note: { nl: 'durven = to dare. Duits dürfen = mogen.', en: 'durven = to dare. German dürfen = mogen (may).' } },
-];
-
-// Is `given` a German word or blend? Returns { dutch, nl, en } or null.
-export function germanLeak(given, expected = '') {
+// Is `given` a German word? Returns { dutch, nl, en } or null. isDutch(word) can veto (a real Dutch word).
+export function germanLeak(given, expected = '', isDutch = () => false) {
   const g = String(given).toLowerCase().trim();
-  if (!g) return null;
+  if (!g || isDutch(g)) return null;
   if (GERMAN[g] && g !== String(expected).toLowerCase()) {
     return { dutch: GERMAN[g], nl: `Dat is Duits (${given}). Nederlands: ${GERMAN[g]}.`, en: `That is German (${given}). Dutch: ${GERMAN[g]}.` };
   }
-  if (/[äöüß]/.test(g)) return { dutch: null, nl: 'ä, ö, ü en ß bestaan niet in het Nederlands: dit lijkt Duits.', en: 'ä, ö, ü and ß do not exist in Dutch: this looks German.' };
-  if (/lich$/.test(g) && expected && /lijk$/.test(expected.toLowerCase())) return { dutch: expected, nl: 'Duits -lich is in het Nederlands -lijk.', en: 'German -lich is Dutch -lijk.' };
-  if (/tz/.test(g)) return { dutch: null, nl: 'tz is Duitse spelling; Nederlands schrijft meestal ts of z.', en: 'tz is German spelling.' };
+  // ß: not one word in the OpenTaal list has it
+  if (g.includes('ß')) return { dutch: null, nl: 'ß komt in Nederlandse woorden niet voor: dit lijkt Duits.', en: 'ß does not occur in Dutch words: this looks German.' };
   return null;
 }
 
-// ---- de / het ----------------------------------------------------------------------------------------
+// ---- de / het -----------------------------------------------------------------------------------------------
 
-// Helpful patterns. Each: test(word) → true, the article, and a short rule with known exceptions.
+// ANS 3.3.2.1: about 75% of nouns are de-words, 25% het-words; the rules cover only a small part of the words.
+// Form patterns (ANS 3.3.2.2.i "meestal de"; 3.3.2.3.i het). Shown after an answer, and only when this word follows
+// the pattern; when it does not, the app says it is an exception.
 export const ARTICLE_PATTERNS = [
-  { id: 'dim', re: /(je|tje|pje|etje|kje)$/, art: 'het', nl: 'Verkleinwoorden (-je) zijn altijd het.', en: 'Diminutives (-je) are always het.' },
-  { id: 'ing', re: /ing$/, art: 'de', nl: '-ing is de (de woning). Uitzondering: het ding.', en: '-ing is de. Exception: het ding.', except: ['ding', 'kring?'] },
-  { id: 'heid', re: /heid$/, art: 'de', nl: '-heid is altijd de (de vrijheid).', en: '-heid is always de.' },
-  { id: 'tie', re: /(tie|sie)$/, art: 'de', nl: '-tie / -sie is de (de politie, de televisie).', en: '-tie / -sie is de.' },
-  { id: 'teit', re: /teit$/, art: 'de', nl: '-teit is de (de universiteit).', en: '-teit is de.' },
-  { id: 'ij', re: /(erij|arij)$/, art: 'de', nl: '-erij is de (de bakkerij).', en: '-erij is de.' },
-  { id: 'ge', re: /^ge[^aeiou]/, art: 'het', nl: 'Ge- + stam (zonder -te) is vaak het (het gesprek, het gevoel). Niet altijd: de gedachte.', en: 'Ge- nouns are often het. Not always: de gedachte.' },
-  { id: 'isme', re: /isme$/, art: 'het', nl: '-isme is het (het toerisme).', en: '-isme is het.' },
-  { id: 'ment', re: /ment$/, art: 'het', nl: '-ment is meestal het (het moment, het document).', en: '-ment is usually het.' },
-  { id: 'um', re: /um$/, art: 'het', nl: '-um is meestal het (het museum, het centrum).', en: '-um is usually het.' },
-  { id: 'inf', re: null, art: 'het', nl: 'Een werkwoord als zelfstandig naamwoord is het (het eten, het leven).', en: 'An infinitive used as a noun is het.' },
-  { id: 'people', re: null, art: 'de', nl: 'Mensen en beroepen zijn bijna altijd de (de bakker, de vriendin). Uitzondering: het meisje (-je).', en: 'People and jobs are nearly always de.' },
-  { id: 'plural', re: null, art: 'de', nl: 'Alle meervouden zijn de (de huizen).', en: 'All plurals take de.' },
+  { id: 'dim', re: /(je|tje|pje|etje|kje)$/, art: 'het', ref: 'hetVorm', min: 4,
+    nl: 'Verkleinwoorden zijn het-woorden (het mannetje, het kopje).', en: 'Diminutives are het-words.' },
+  { id: 'heid', re: /heid$/, art: 'de', ref: 'deVorm', min: 6, nl: 'Woorden op -heid zijn meestal de-woorden (de waarheid).', en: 'Words in -heid are mostly de-words.' },
+  { id: 'ing', re: /ing$/, art: 'de', ref: 'deVorm', min: 6, nl: 'Woorden op -ing zijn meestal de-woorden (de regering).', en: 'Words in -ing are mostly de-words.' },
+  { id: 'nis', re: /nis$/, art: 'de', ref: 'deVorm', min: 6, nl: 'Woorden op -nis zijn meestal de-woorden (de kennis).', en: 'Words in -nis are mostly de-words.' },
+  { id: 'ij', re: /ij$/, art: 'de', ref: 'deVorm', min: 6, nl: 'Woorden op -ij zijn meestal de-woorden (de bakkerij).', en: 'Words in -ij are mostly de-words.' },
+  { id: 'teit', re: /iteit$/, art: 'de', ref: 'deVorm', min: 6, nl: 'Woorden op -iteit zijn meestal de-woorden (de kwaliteit).', en: 'Words in -iteit are mostly de-words.' },
+  { id: 'ie', re: /[^aeiou]ie$/, art: 'de', ref: 'deVorm', min: 6, nl: 'Leenwoorden op -ie zijn meestal de-woorden (de traditie).', en: 'Loanwords in -ie are mostly de-words.' },
+  { id: 'theek', re: /theek$/, art: 'de', ref: 'deVorm', min: 6, nl: 'Woorden op -theek zijn meestal de-woorden (de bibliotheek).', en: 'Words in -theek are mostly de-words.' },
+  { id: 'tuur', re: /[st]uur$/, art: 'de', ref: 'deVorm', min: 6, nl: 'Woorden op -tuur/-suur zijn meestal de-woorden (de natuur). Maar: het avontuur.', en: 'Words in -tuur/-suur are mostly de-words. But: het avontuur.' },
+  { id: 'age', re: /age$/, art: 'de', ref: 'deVorm', min: 5, nl: 'Leenwoorden op -age zijn meestal de-woorden (de garage). Maar: het percentage.', en: 'Loanwords in -age are mostly de-words. But: het percentage.' },
+  { id: 'isme', re: /[ia]sme$/, art: 'het', ref: 'hetVorm', min: 6, nl: 'Woorden op -isme en -asme zijn het-woorden (het toerisme).', en: 'Words in -isme / -asme are het-words.' },
+  { id: 'ment', re: /ment$/, art: 'het', ref: 'hetVorm', min: 6, nl: 'Woorden op -ment zijn het-woorden (het instrument).', en: 'Words in -ment are het-words.' },
+  { id: 'sel', re: /sel$/, art: 'het', ref: 'hetVorm', min: 6, nl: 'Woorden met het achtervoegsel -sel zijn het-woorden (het stelsel). Niet elk woord op -sel heeft dat achtervoegsel: de mossel.', en: 'Words with the suffix -sel are het-words. Not every word ending in -sel has that suffix: de mossel.' },
+  { id: 'um', re: /um$/, art: 'het', ref: 'hetVorm', min: 5, nl: 'Latijnse woorden op -um zijn meestal het-woorden (het centrum). Maar: de datum.', en: 'Latin words in -um are mostly het-words. But: de datum.' },
 ];
 
-export function articlePattern(word) {
+// Meaning groups (ANS 3.3.2.2.ii, 3.3.2.3.ii, 3.3.2.1, 3.3.1): for the tips page, never used to decide an answer.
+export const ARTICLE_MEANINGS = [
+  { art: 'de', ref: 'deBetekenis', nl: 'Personen zijn meestal de-woorden (de leerling). Uitzonderingen: het kind, het mens, het meisje (verkleinwoord).', en: 'People are mostly de-words. Exceptions: het kind, het mens, het meisje.' },
+  { art: 'de', ref: 'deBetekenis', nl: 'Dieren zijn meestal de-woorden (de hond). Maar: het rund, het kalf.', en: 'Animals are mostly de-words. But: het rund, het kalf.' },
+  { art: 'de', ref: 'deBetekenis', nl: 'Bloemen, bomen, vruchten, jaargetijden, cijfers en letters: meestal de (de roos, de eik, de appel, de zomer, de twee).', en: 'Flowers, trees, fruit, seasons, numbers and letters: mostly de.' },
+  { art: 'het', ref: 'hetBetekenis', nl: 'Windrichtingen, metalen, talen en sporten zijn het-woorden (het noorden, het goud, het Nederlands, het voetbal).', en: 'Compass points, metals, languages and sports are het-words.' },
+  { art: 'het', ref: 'hetVorm', nl: 'Een heel werkwoord als zelfstandig naamwoord is een het-woord (het eten, het schrijven).', en: 'An infinitive used as a noun is a het-word.' },
+  { art: 'de', ref: 'genusInl', nl: 'Het verschil de/het bestaat alleen in het enkelvoud. In het meervoud: de huizen, deze huizen.', en: 'de/het only matters in the singular. Plural: de huizen, deze huizen.' },
+  { art: '', ref: 'genus', nl: 'Een samenstelling krijgt in het algemeen het lidwoord van het laatste deel: het huis + de sleutel → de huissleutel.', en: 'A compound generally takes the article of its last part.' },
+];
+
+// The pattern a word matches, or null. With `art` (the word's real article from the data): { pattern, fits }.
+export function articlePattern(word, art = null) {
   const w = String(word).toLowerCase();
-  return ARTICLE_PATTERNS.find((p) => p.re && p.re.test(w) && !(p.except || []).includes(w)) || null;
+  const p = ARTICLE_PATTERNS.find((x) => w.length >= (x.min || 1) && x.re.test(w)) || null;
+  if (!p || art == null) return p;
+  return { pattern: p, fits: String(art).split('/').includes(p.art) };
 }
 
-// Adjective ending in phrases: de grote boom, het grote huis, een groot huis.
-export function adjectiveForm(adj, article, { definite }) {
-  const a = adj.toLowerCase();
-  if (article === 'het' && !definite) return a; // een groot huis, geen -e
-  return inflectAdj(a);
+// ---- adjectives -----------------------------------------------------------------------------------------------
+
+// ANS 6.2.1.1: an adjective before a noun gets -e, except with a singular het-word that is indefinite: after een,
+// no article ("oud ijzer"), or geen, één, genoeg, veel, weinig, wat, een beetje, ieder, elk, enig, menig, zeker,
+// zo'n, zulk (een), wat (voor) een, welk. Plural: always -e. ANS 6.2.1.2: some adjectives never get -e (on -en, like
+// houten; on a schwa or i/a/o, like oranje, sexy, lila) — data flag noE. ANS 6.2.1.3: some combinations vary.
+export const NO_E_DETS = ['', 'een', 'één', 'geen', 'genoeg', 'veel', 'weinig', 'wat', 'ieder', 'elk', 'enig', 'menig',
+  'zeker', "zo'n", 'zulk', 'welk'];
+
+export function adjNeedsE({ det = '', art, num = 'sg' }) {
+  if (num === 'pl') return true;
+  if (art === 'het' && NO_E_DETS.includes(String(det).toLowerCase())) return false;
+  return true;
 }
 
-// Rule-based -e form, for hints only (the data wins where it has the form).
-// groot → grote, dik → dikke, lief → lieve, boos → boze, half → halve, aardig → aardige, open → open.
-export function inflectAdj(a) {
-  const w = a.toLowerCase();
-  if (/e$/.test(w) || /[^e]en$/.test(w) || /^(open|houten|gouden|zilveren)$/.test(w)) return w;
-  if (/(ig|lijk|isch|el|er|em|en|ief)$/.test(w) && !/^[^aeiou]*[aeiou][^aeiou]*$/.test(w)) {
-    return (w.endsWith('ief') ? w.slice(0, -1) + 'v' : w) + 'e';
-  }
-  let m = w.match(/^(.*?)([aeou])\2([^aeiouy])$/); // long vowel written double: groot → grote
-  if (m) return m[1] + m[2] + soften(m[3]) + 'e';
-  if (/(ie|ij|ei|ui|ou|au|oe|eu|[lr])[fs]$/.test(w)) return w.slice(0, -1) + soften(w.at(-1)) + 'e'; // lief → lieve, half → halve
-  if (/[^aeiouy][aeiou][bdfgklmnprst]$/.test(w) || /^[aeiou][bdfgklmnprst]$/.test(w)) return w + w.at(-1) + 'e'; // dik → dikke
-  return w + 'e';
+// The right form from the data: adj = { w, e: [declined forms], noE }. Never built by rule.
+export function adjForm(adj, needE) {
+  if (!adj) return null;
+  if (!needE || adj.noE) return adj.w;
+  return adj.e?.[0] || null;
 }
-const soften = (c) => (c === 'f' ? 'v' : c === 's' ? 'z' : c);
 
-// ---- word order ------------------------------------------------------------------------------------
+// Why: { nl, en, ref } for the -e in a phrase.
+export function explainAdj({ det = '', art, num = 'sg', adj }) {
+  if (adj?.noE) return { nl: `${adj.w} krijgt nooit een -e.`, en: `${adj.w} never takes -e.`, ref: 'adjGeenE' };
+  if (num === 'pl') return { nl: 'Meervoud: altijd -e.', en: 'Plural: always -e.', ref: 'adjE' };
+  const d = det ? `“${det}”` : 'geen lidwoord';
+  const dEn = det ? `“${det}”` : 'no article';
+  if (art === 'het' && NO_E_DETS.includes(det)) return { nl: `Het-woord, enkelvoud, na ${d}: geen -e (een knap kind).`, en: `het-word, singular, after ${dEn}: no -e.`, ref: 'adjE' };
+  if (art === 'het') return { nl: `Het-woord na ${d}: wel -e (het knappe kind). Alleen na een, geen, elk … (onbepaald) valt de -e weg.`, en: `het-word after ${dEn}: -e. Only after een, geen, elk … (indefinite) is there no -e.`, ref: 'adjE' };
+  return { nl: 'De-woord: altijd -e (de knappe meester, een knappe meester).', en: 'de-word: always -e.', ref: 'adjE' };
+}
 
-// Words that start a main clause and push the verb to position 2 (inversion).
-export const INVERSION_STARTERS = ['daarom', 'dus', 'toen', 'dan', 'daarna', 'morgen', 'gisteren', 'vandaag', 'nu', 'soms',
+// Words that depend on the article (ANS 5.6.2, 5.5.5.1, 5.9.2.3.i, 5.7.3.1, 5.8.3.1): de-word sg, het-word sg, plural.
+export const ARTICLE_WORDS = {
+  deze: { de: 'deze', het: 'dit', pl: 'deze', ref: 'aanwijzend', en: 'this / these' },
+  die: { de: 'die', het: 'dat', pl: 'die', ref: 'aanwijzend', en: 'that / those' },
+  onze: { de: 'onze', het: 'ons', pl: 'onze', ref: 'bezittelijk', en: 'our' },
+  elke: { de: 'elke', het: 'elk', pl: null, ref: 'elk', en: 'each / every' },
+  iedere: { de: 'iedere', het: 'ieder', pl: null, ref: 'elk', en: 'each / every' },
+  welke: { de: 'welke', het: 'welk', pl: 'welke', ref: 'welk', en: 'which' },
+  rel: { de: 'die', het: 'dat', pl: 'die', ref: 'betrekkelijk', en: 'who / which / that (relative)' },
+};
+
+// ---- word order ------------------------------------------------------------------------------------------------
+
+// ANS 21.2.2.1: in a statement the finite verb is in position 2; when position 1 holds something other than the
+// subject (daarom, morgen, a clause), the subject comes after the verb. "dus" is left out: it can also join two
+// main clauses without inversion. This list only recognises a wrong order; it decides nothing on its own.
+export const INVERSION_STARTERS = ['daarom', 'toen', 'dan', 'daarna', 'morgen', 'gisteren', 'vandaag', 'nu', 'soms',
   'misschien', 'eigenlijk', 'helaas', 'gelukkig', 'trouwens', 'straks', 'later', 'vroeger', 'meestal', 'altijd', 'hier', 'daar'];
-// Conjunctions that start a subordinate clause: verb to the end.
+// ANS 21.2.4.1: subordinating conjunctions put the finite verb at the end of their clause.
 export const SUBORDINATORS = ['omdat', 'als', 'wanneer', 'dat', 'of', 'hoewel', 'terwijl', 'voordat', 'nadat', 'zodat', 'totdat',
   'sinds', 'zodra', 'doordat', 'tenzij', 'indien', 'ofschoon'];
-// Coordinators: no change in order (want, maar, en, of, dus*).
+// Coordinators: the order after them does not change.
 export const COORDINATORS = ['en', 'maar', 'want', 'of', 'dus'];
 
 const SUBJECTS = new Set(['ik', 'jij', 'je', 'hij', 'zij', 'ze', 'wij', 'we', 'jullie', 'u', 'het', 'men', 'er', 'dat', 'dit', 'iedereen', 'niemand']);
@@ -276,9 +321,7 @@ const COMMON_FINITE = new Set(('ben bent is zijn was waren heb hebt heeft hebben
   'woon woont wonen werk werkt werken speel speelt spelen kook kookt koken teken tekent tekenen lees leest lezen schrijf schrijft eet eet eten ' +
   'drink drinkt slaap slaapt maak maakt maken neem neemt nemen geef geeft zeg zegt sta staat lig ligt zit zitten zat hoor hoort').split(' '));
 
-// Main-clause word order: the finite verb is in position 2; after a subordinating conjunction it goes to the end.
-// wordOrder('Daarom ik ben moe.') → { fixed: 'Daarom ben ik moe.', rule: 'inversion', nl, en }; null when nothing is wrong.
-// isFinite(word) can use the dictionary; a list of frequent verbs is the fallback.
+// wordOrder('Daarom ik ben moe.') → { fixed: 'Daarom ben ik moe.', rule, ref, nl, en }; null when nothing is wrong.
 export function wordOrder(sentence, isFinite = () => false) {
   const s = String(sentence || '');
   const toks = [];
@@ -288,7 +331,6 @@ export function wordOrder(sentence, isFinite = () => false) {
   const words = toks.filter((t) => !t.comma);
   if (words.length < 3) return null;
 
-  // swap two word tokens, keeping capitals at the start of the sentence
   const rebuild = (order) => {
     let out = '', pos = 0;
     order.forEach((src, k) => {
@@ -305,42 +347,41 @@ export function wordOrder(sentence, isFinite = () => false) {
   const moveToEnd = (from, end) => { const o = words.slice(); const [v] = o.splice(from, 1); o.splice(end, 0, v); return rebuild(o); };
   const wi = (tok) => words.indexOf(tok);
 
-  // 1. a subordinate clause first ("Als het regent, ik blijf thuis"): it is position 1, so the verb comes next
+  // 1. a subordinate clause first ("Als het regent, ik blijf thuis"): it fills position 1 (ANS 21.3.1.1)
   const first = words[0].w;
   const comma = toks.findIndex((t) => t.comma);
   if (SUBORDINATORS.includes(first) && comma > 0) {
     const after = toks.slice(comma + 1).filter((t) => !t.comma);
     if (after.length >= 2 && subj(after[0].w) && fin(after[1].w)) {
       const fixed = swapped(wi(after[0]), wi(after[1]));
-      return { rule: 'afterClause', fixed,
-        nl: `De ${first}-zin telt als plek 1, dus daarna komt meteen het werkwoord (plek 2), dan pas het onderwerp: ${fixed}`,
-        en: `The ${first} clause counts as position 1, so the verb comes right after it (position 2), then the subject: ${fixed}` };
+      return { rule: 'afterClause', ref: 'eerstePlaats', fixed,
+        nl: `De ${first}-zin staat op plek 1, dus daarna komt meteen de persoonsvorm (plek 2), dan het onderwerp: ${fixed}`,
+        en: `The ${first} clause is in position 1, so the finite verb comes right after it (position 2), then the subject: ${fixed}` };
     }
   }
 
-  // 2. a starter word ("Daarom ik ben moe"): verb in position 2, before the subject
+  // 2. a starter word ("Daarom ik ben moe"): finite verb in position 2, before the subject
   if (INVERSION_STARTERS.includes(first) && subj(words[1].w) && fin(words[2].w)) {
     const fixed = swapped(1, 2);
-    return { rule: 'inversion', fixed,
-      nl: `Na “${words[0].t.toLowerCase()}” komt het werkwoord op plek 2, vóór het onderwerp: ${fixed} (Net als in het Duits.)`,
-      en: `After “${words[0].t.toLowerCase()}” the verb goes in position 2, before the subject: ${fixed} (Same as German.)` };
+    return { rule: 'inversion', ref: 'plaats2', fixed,
+      nl: `Na “${words[0].t.toLowerCase()}” komt de persoonsvorm op plek 2, vóór het onderwerp: ${fixed}`,
+      en: `After “${words[0].t.toLowerCase()}” the finite verb goes in position 2, before the subject: ${fixed}` };
   }
 
-  // 3. omdat / dat / als … in the middle: the verb goes to the end of that clause
+  // 3. omdat / dat / als … in the middle: the finite verb goes to the end of that clause
   for (let k = 0; k < words.length - 3; k++) {
     if (!SUBORDINATORS.includes(words[k].w) || (k === 0 && words[k].w === 'of')) continue;
     if (!subj(words[k + 1].w) || !fin(words[k + 2].w)) continue;
-    // the clause runs to the next comma or the end
     let end = words.length - 1;
-    const nextComma = toks.findIndex((t, j) => t.comma && t.i > words[k].i);
+    const nextComma = toks.findIndex((t) => t.comma && t.i > words[k].i);
     if (nextComma >= 0) end = words.findIndex((w) => w.i > toks[nextComma].i) - 1;
     if (end < 0) end = words.length - 1;
     if (end <= k + 2) continue;
     const fixed = moveToEnd(k + 2, end);
     const w = words[k].w;
-    return { rule: 'verbFinal', fixed,
-      nl: `Na “${w}” gaat het werkwoord naar het eind van de zin: ${fixed}${w === 'omdat' ? ' (Met “daarom” blijft het werkwoord op plek 2: Daarom ben ik moe.)' : ''}`,
-      en: `After “${w}” the verb goes to the end of the clause: ${fixed}${w === 'omdat' ? ' (With “daarom” the verb stays in position 2: Daarom ben ik moe.)' : ''}` };
+    return { rule: 'verbFinal', ref: 'bijzin', fixed,
+      nl: `Na “${w}” gaat de persoonsvorm naar het eind van de bijzin: ${fixed}${w === 'omdat' ? ' (Met “daarom” blijft hij op plek 2: Daarom ben ik moe.)' : ''}`,
+      en: `After “${w}” the finite verb goes to the end of the clause: ${fixed}${w === 'omdat' ? ' (With “daarom” it stays in position 2: Daarom ben ik moe.)' : ''}` };
   }
   return null;
 }

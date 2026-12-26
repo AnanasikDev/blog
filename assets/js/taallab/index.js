@@ -14,17 +14,21 @@ import * as audio from './audio.js';
 import { homeView } from './views/home.js';
 import { reviewView } from './views/review.js';
 import { dehetView } from './views/dehet.js';
+import { conjView } from './views/conj.js';
 import { readerView } from './views/reader.js';
 import { bankView } from './views/bank.js';
 import { moreView } from './views/more.js';
 import * as backupMod from './backup.js';
+import { attemptLogger } from './core/attempts.js';
+import { createReports } from './core/items.js';
 
 const APP_VERSION = '1.0';
 
 const VIEWS = {
   vandaag: { fn: homeView, icon: 'home', nl: 'Vandaag', en: 'Today' },
   oefenen: { fn: reviewView, icon: 'cards', nl: 'Oefenen', en: 'Practise' },
-  dehet: { fn: dehetView, icon: null, nl: 'De/het', en: 'De/het' },
+  werkwoorden: { fn: conjView, icon: null, badge: ['ww', ''], nl: 'Werkwoorden', en: 'Verbs' },
+  dehet: { fn: dehetView, icon: null, badge: ['de', 'het'], nl: 'De/het', en: 'De/het' },
   lezen: { fn: readerView, icon: 'read', nl: 'Lezen', en: 'Read' },
   woorden: { fn: bankView, icon: 'list', nl: 'Woorden', en: 'Words' },
   meer: { fn: moreView, icon: 'more', nl: 'Meer', en: 'More' },
@@ -90,6 +94,9 @@ async function mount(host) {
     },
   };
   let sayWarned = false;
+  app.logAttempt = attemptLogger(app);
+  app.reports = createReports(bank);
+  await app.reports.load().catch((err) => console.warn('reports', err));
 
   // ---- shell ----------------------------------------------------------------------------------------------
   const nav = h('nav', { class: 'tl-nav', 'aria-label': 'Taallab' });
@@ -112,7 +119,7 @@ async function mount(host) {
     clear(nav).append(...Object.entries(VIEWS).map(([id, v]) => h('a', {
       href: '#' + id, class: ['tl-tab', current.name === id && 'is-on'], 'aria-current': current.name === id ? 'page' : null,
       onclick: (e) => { e.preventDefault(); go(id, {}); },
-    }, v.icon ? icon(v.icon, 20) : h('span', { class: 'tl-dehet-ico', 'aria-hidden': 'true' }, 'de', h('b', {}, 'het')), h('span', {}, L(v.nl, v.en)))));
+    }, v.icon ? icon(v.icon, 20) : h('span', { class: 'tl-dehet-ico', 'aria-hidden': 'true' }, v.badge[0], v.badge[1] ? h('b', {}, v.badge[1]) : null), h('span', {}, L(v.nl, v.en)))));
   }
 
   clear(root).append(header, h('div', { class: 'tl-body' }, main, dictPanel.el), nav);
@@ -264,7 +271,8 @@ async function mount(host) {
   }
 
   function showLegend() {
-    const sample = 'De kat van het meisje belt haar oma straks op, want ze wil een boterham.';
+    // a native speaker's sentence (Tatoeba #7684357 by MarijnKp, CC BY 2.0 FR): de- and het-words and a split verb
+    const sample = 'Waar gaan we nu heen? Naar het theater of de bioscoop?';
     const row = (k, text) => h('div', { class: 'tl-legend-row' }, h('strong', {}, L(LAYERS[k].nl, LAYERS[k].en)), h('p', {}, text),
       renderText(app, sample, { layers: { [k]: true }, cls: 'tl-noclick tl-own-layers', block: true }));
     sheet(root, {
@@ -272,12 +280,13 @@ async function mount(host) {
       body: h('div', { class: 'tl-stack tl-legend' },
         row('dehet', L('de-woorden: blauwe doorgetrokken lijn · het-woorden: oranje dubbele lijn · allebei mogelijk: paarse stippellijn. Meervoud is altijd “de”, dus zonder lijn.',
           'de words: solid blue line · het words: double orange line · both possible: dotted purple line. Plurals always take “de”, so no line.')),
-        row('verbs', L('werkwoorden: groen kader. Een los deeltje (belt … op) heeft een gestippeld kader; klik erop voor het hele werkwoord.',
-          'verbs: green box. A separated particle (belt … op) has a dashed box; click it for the whole verb.')),
+        row('verbs', L('werkwoorden: groen kader. Een los deeltje (gaan … heen) heeft een gestippeld kader; klik erop voor het hele werkwoord.',
+          'verbs: green box. A separated particle (gaan … heen) has a dashed box; click it for the whole verb.')),
         row('status', L('nieuw voor jou: geel vlak (niet bij de 2000 meest gebruikte woorden) · in je woordenbank: schuine streepjes · ken je: niets. “Ken ik al” in het woordpaneel haalt een woord weg uit “nieuw”.', 'new to you: yellow band (not for the 2000 most common words) · in your word bank: hatching · known: nothing. “Ken ik al” in the word panel takes a word out of “new”.')),
         row('pos', L('klein label boven het woord: zn = zelfstandig naamwoord, ww = werkwoord, bn = bijvoeglijk naamwoord …', 'small label above the word: zn = noun, ww = verb, bn = adjective …')),
         h('p', { class: 'tl-muted' }, L('De kleuren zijn ook zonder kleur te lezen (lijnvorm, kader, label) en staan uit tijdens toetsen. Aan/uit: Meer → Instellingen.',
-          'The marks also work without colour (line style, box, label) and are off during tests. Turn them on/off in More → Settings.'))),
+          'The marks also work without colour (line style, box, label) and are off during tests. Turn them on/off in More → Settings.')),
+        h('p', { class: 'tl-muted' }, h('small', {}, L('Voorbeeldzin: ', 'Example sentence: '), h('a', { href: 'https://tatoeba.org/sentences/show/7684357', target: '_blank', rel: 'noopener' }, 'Tatoeba #7684357'), ' · MarijnKp · CC BY 2.0 FR'))),
       wide: true,
     });
   }

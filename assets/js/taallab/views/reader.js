@@ -6,25 +6,19 @@ import { L, LH } from '../ui/i18n.js';
 import { renderText, LAYERS } from '../ui/words.js';
 import { sentences } from '../core/text.js';
 import { newId } from '../core/model.js';
+import { listenView, practiseMissed } from './listen.js';
+import { textsView, sourceLine } from './texts.js';
 
-// Two short sample texts so a new visitor can try the reader at once. Written by an AI (Claude) and checked;
-// marked as such in the list and hidden with one click.
-export const SAMPLES = [
-  {
-    id: 'sample-park', sample: true, title: 'Zaterdag in het park',
-    text: 'Op zaterdag ga ik vaak naar het park. Ik neem een boek mee en een boterham met kaas. Vorige week zat er een grote gans naast mijn bank. Hij keek de hele tijd naar mijn boterham. Ik heb hem niets gegeven, maar toen ik even mijn telefoon pakte, heeft hij mijn boterham gestolen! Een kind lachte heel hard. Daarom eet ik nu altijd thuis, voordat ik naar het park ga. Het valt wel mee, hoor: ik vind die gans eigenlijk best grappig.',
-  },
-  {
-    id: 'sample-app', sample: true, title: 'Appje van een vriend',
-    text: 'Hoi! Ik kom er zo aan, ik sta nog even in de file. Zullen we om half acht beginnen met koken? Ik heb paprika\'s en uien gekocht. Neem jij de rijst mee? O, laat maar, ik heb nog rijst thuis. Tot zo!',
-  },
-];
+// Sample texts: none written by the app. Checked texts from open sources (with title, source, link and licence)
+// come from "Zoek een tekst" (views/texts.js) and its offline fallback list.
+export const SAMPLES = [];
 
 export function readerView(app, params = {}) {
   const el = h('section', { class: 'tl-view tl-reader' });
   let texts = [];
   let current = null;
   let reading = false;
+  let sub = null; // the listening exercise, while open
 
   load();
 
@@ -42,6 +36,13 @@ export function readerView(app, params = {}) {
     stopReading();
     current = null;
     clear(el).append(
+      h('div', { class: 'tl-row tl-wrap' },
+        btn([icon('search', 16), ' ', L('Zoek een tekst', 'Find a text')], () => {
+          clear(el).append(textsView(app, { onRead: (rec) => { current = rec; load(); }, onBack: () => list() }).el);
+        }, 'tl-btn--small tl-btn--primary'),
+        btn([icon('repeat', 16), ' ', L('Gemiste luisterwoorden oefenen', 'Practise missed listening words')], () => {
+          practiseMissed(app, el, () => list()).then(() => { sub = { dispose: () => app.stopAudio() }; });
+        }, 'tl-btn--small tl-btn--quiet')),
       h('div', { class: 'tl-card' },
         h('h2', { class: 'tl-h2' }, LH('Lezen', 'Read')),
         h('p', {}, L('Plak een tekst: een appje, een nieuwsbericht, een verhaal. Klik op een woord voor het woordenboek.', 'Paste a text: a message, a news item, a story. Click a word for the dictionary.')),
@@ -51,7 +52,7 @@ export function readerView(app, params = {}) {
           h('button', { type: 'button', class: 'tl-textlist-open', onclick: () => open(t) },
             h('strong', {}, t.title || L('Zonder titel', 'Untitled')),
             h('span', { class: 'tl-muted' }, ' — ', t.text.slice(0, 70), t.text.length > 70 ? '…' : '')),
-          t.sample ? h('span', { class: 'tl-badge', title: L('Geschreven door AI (Claude) en gecontroleerd. Zie je een fout? Verberg de tekst.', 'Written by AI (Claude) and checked. Spot an error? Hide the text.') }, L('voorbeeld · AI', 'sample · AI')) : null,
+          t.src?.name ? h('span', { class: 'tl-badge', title: t.src.licence || '' }, t.src.name) : null,
           t.sample ? btn(L('verberg', 'hide'), async () => {
             const hidden = new Set((await app.bank.kvGet('hiddenSamples')) || []);
             hidden.add(t.id);
@@ -109,6 +110,11 @@ export function readerView(app, params = {}) {
       h('div', { class: 'tl-row tl-row--between' },
         btn(['← ', L('Alle teksten', 'All texts')], list, 'tl-btn--small tl-btn--quiet'),
         h('div', { class: 'tl-row' }, playBtn,
+          btn([icon('play'), ' ', L('Luister en vul in', 'Listen and fill in')], () => {
+            stopReading();
+            sub = listenView(app, t, { onExit: () => { sub = null; open(t); } });
+            clear(el).append(sub.el);
+          }, 'tl-btn--small'),
           !t.sample ? btn([icon('edit'), ' ', L('Bewerk', 'Edit')], () => { clear(el).append(h('div', { class: 'tl-card' }, editor(t))); }, 'tl-btn--small tl-btn--quiet') : null,
           !t.sample ? btn([icon('trash')], async () => {
             if (!(await ask(app.root, L('Tekst verwijderen?', 'Delete text?'), L('De woorden die je eruit bewaarde blijven in je woordenbank.', 'Words you saved from it stay in your bank.'), { ok: L('Verwijder', 'Delete'), danger: true }))) return;
@@ -117,7 +123,8 @@ export function readerView(app, params = {}) {
             current = null; load();
           }, 'tl-btn--small tl-btn--quiet', { 'aria-label': L('Verwijder', 'Delete') }) : null)),
       h('div', { class: 'tl-card tl-reader-card' },
-        h('h2', { class: 'tl-h2' }, t.title || L('Zonder titel', 'Untitled'), t.sample ? h('small', { class: 'tl-badge' }, L('voorbeeld · AI-tekst, gecontroleerd', 'sample · AI text, checked')) : null),
+        h('h2', { class: 'tl-h2' }, t.title || L('Zonder titel', 'Untitled'), t.src?.name ? h('small', { class: 'tl-badge' }, t.src.name) : null),
+        t.src && !t.src.pasted ? sourceLine(t.src) : null,
         toggles, body,
         h('p', { class: 'tl-muted tl-small' }, L('Tip: selecteer meerdere woorden om een uitdrukking op te zoeken of te bewaren.', 'Tip: select several words to look up or save a phrase.'))));
     if (at != null) {
@@ -141,6 +148,7 @@ export function readerView(app, params = {}) {
   }
 
   function stopReading() {
+    if (sub) { sub.dispose(); sub = null; }
     if (reading) app.stopAudio();
     reading = false;
     el.querySelectorAll('.tl-speaking').forEach((s) => s.classList.remove('tl-speaking'));

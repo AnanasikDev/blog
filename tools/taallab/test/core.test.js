@@ -8,7 +8,7 @@ import { parseFile, guessMapping, toCandidates, englishScore, makeDutchScore, la
 import { validate, applyFixes } from '../../../assets/js/taallab/core/validate.js';
 import { toAnkiTxt, toCSV, toTxt, backupManifest, readManifest, makeGap, ankiGuid } from '../../../assets/js/taallab/core/exporters.js';
 import { buildQueue, applyAnswer, ratingsFor } from '../../../assets/js/taallab/core/review.js';
-import { weakForms, stemOf, inflectAdj, spellingRule, unstressedPrefix } from '../../../assets/js/taallab/core/dutch.js';
+import { weakForms, stemOf, adjNeedsE, adjForm, spellingRule, unstressedPrefix, explainVerb, articlePattern, GERMAN, germanLeak } from '../../../assets/js/taallab/core/dutch.js';
 import { tokenize, editDistance, htmlToText, sentences } from '../../../assets/js/taallab/core/text.js';
 
 const DAY = 86400000;
@@ -243,14 +243,33 @@ test('weak verb rules', () => {
   assert.equal(unstressedPrefix('vertalen'), 'ver');
 });
 
-test('adjective -e and spelling rules', () => {
-  for (const [a, b] of [['groot', 'grote'], ['dik', 'dikke'], ['lief', 'lieve'], ['boos', 'boze'], ['mooi', 'mooie'], ['lekker', 'lekkere'], ['open', 'open'], ['half', 'halve'], ['grijs', 'grijze'], ['snel', 'snelle'], ['positief', 'positieve']]) {
-    assert.equal(inflectAdj(a), b, a);
-  }
+test('adjective -e (ANS 6.2.1.1) and spelling rules', () => {
+  // the rule decides only whether an -e is needed; the form itself comes from the data
+  assert.equal(adjNeedsE({ det: 'een', art: 'het' }), false);
+  assert.equal(adjNeedsE({ det: '', art: 'het' }), false);
+  assert.equal(adjNeedsE({ det: 'geen', art: 'het' }), false);
+  assert.equal(adjNeedsE({ det: 'het', art: 'het' }), true);
+  assert.equal(adjNeedsE({ det: 'een', art: 'de' }), true);
+  assert.equal(adjNeedsE({ det: 'een', art: 'het', num: 'pl' }), true);
+  assert.equal(adjForm({ w: 'groot', e: ['grote'] }, true), 'grote');
+  assert.equal(adjForm({ w: 'houten', e: [], noE: 1 }, true), 'houten');
+  assert.equal(adjForm({ w: 'raar' }, true), null, 'no data, no form');
+  assert.equal(stemOf('komen').stem, 'kom');
+  assert.equal(stemOf('huwen').stem, 'huw');
   assert.equal(spellingRule('maaken', 'maken').kind, 'open');
   assert.equal(spellingRule('bom', 'boom').kind, 'closed');
   assert.equal(spellingRule('ziten', 'zitten').kind, 'double');
   assert.equal(spellingRule('reizen', 'reizen'), null);
+});
+
+test('explanations only when the rule gives the data form', () => {
+  assert.match(explainVerb('werken', 'pp', 'gewerkt').nl, /Regelmatig/);
+  assert.match(explainVerb('lopen', 'pp', 'gelopen', { f: { ps: ['liep'], pp: ['gelopen'] }, aux: 'hz' }).nl, /volgt de regel niet/);
+  assert.equal(explainVerb('faxen', 'past', 'faxte').ref, 'irregular', 'x is not in the ANS kofschip list: no rule explanation');
+  assert.equal(articlePattern('datum', 'de').fits, false, '-um is mostly het; de datum is an exception (ANS 3.3.2.3.i)');
+  assert.equal(articlePattern('regering', 'de').fits, true);
+  assert.equal(germanLeak('was', 'wat', () => true), null, 'a Dutch word is never called German');
+  for (const k of ['was', 'wie', 'viel', 'wo', 'nicht', 'bin']) assert.ok(!(k in GERMAN), k);
 });
 
 test('text helpers', () => {

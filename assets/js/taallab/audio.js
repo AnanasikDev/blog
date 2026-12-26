@@ -33,7 +33,7 @@ export function stop() {
 }
 
 // Speaks Dutch text with the browser voice. Resolves when done (or at once when there is no voice).
-export function speak(text, { rate = 1, voice = '', onBoundary = null } = {}) {
+export function speak(text, { rate = 1, voice = '', volume = 1, onBoundary = null } = {}) {
   return new Promise((resolve) => {
     if (!hasTts()) return resolve(false);
     stop();
@@ -43,18 +43,22 @@ export function speak(text, { rate = 1, voice = '', onBoundary = null } = {}) {
     const v = vs.find((x) => x.name === voice) || vs.find((x) => /nl-NL/i.test(x.lang)) || vs[0];
     if (v) u.voice = v;
     u.rate = rate;
+    u.volume = Math.max(0, Math.min(1, volume));
     if (onBoundary) u.onboundary = onBoundary;
-    u.onend = () => resolve(true);
-    u.onerror = () => resolve(false);
+    // some systems never fire end or error (no voice installed): give up after a generous time for the text
+    const guard = setTimeout(() => resolve(false), 4000 + (text.length * 140) / Math.max(0.3, rate));
+    u.onend = () => { clearTimeout(guard); resolve(true); };
+    u.onerror = () => { clearTimeout(guard); resolve(false); };
     speechSynthesis.speak(u);
   });
 }
 
-export function playUrl(url, { rate = 1 } = {}) {
+export function playUrl(url, { rate = 1, volume = 1 } = {}) {
   stop();
   return new Promise((resolve) => {
     const a = new Audio(url);
     a.playbackRate = rate;
+    a.volume = Math.max(0, Math.min(1, volume));
     a.preservesPitch = true;
     current = a;
     a.onended = () => resolve(true);

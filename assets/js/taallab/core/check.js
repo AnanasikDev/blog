@@ -23,6 +23,8 @@ export const ERROR_TYPES = {
   meaning: { nl: 'betekenis', en: 'meaning' },
   article: { nl: 'de/het', en: 'de/het' },
   order: { nl: 'woordvolgorde', en: 'word order' },
+  orderAlt: { nl: 'andere volgorde (goed)', en: 'other order (right)' },
+  agreement: { nl: 'overeenkomst (de/het, -e)', en: 'agreement (de/het, -e)' },
   unknown: { nl: 'weet ik niet', en: "don't know" },
   // listening
   phrase: { nl: 'onbekende uitdrukking', en: 'unknown phrase' },
@@ -90,8 +92,14 @@ export function check({ expected, given, lemma = null, kind = 'word', lex = null
     if (same) {
       const isFinite = (w) => !!lex && lex.analyses(w).some((a) => ['pres1', 'pres2', 'pres3', 'presPl', 'past', 'pastPl'].includes(a.c));
       const o = wordOrder(String(given), isFinite);
-      return { ...base, expected: same, ok: false, type: 'order',
-        nl: o ? o.nl : `De woorden kloppen, de volgorde niet: ${same}`, en: o ? o.en : `Right words, wrong order: ${same}`, rule: o?.rule };
+      // Only a clear rule break (verb second, verb last in a subordinate clause) is marked wrong. Another order can be
+      // correct Dutch too (Morgen ga ik / Ik ga morgen): accept it and say so, so a correct answer is never rejected.
+      if (!o) {
+        return { ...base, expected: same, ok: true, type: 'orderAlt',
+          nl: `Goed gerekend: andere volgorde dan verwacht (${same}). Beide kunnen goed zijn.`,
+          en: `Counted as right: another order than expected (${same}). Both can be correct.` };
+      }
+      return { ...base, expected: same, ok: false, type: 'order', nl: o.nl, en: o.en, rule: o.rule, ref: o.ref };
     }
   }
 
@@ -104,7 +112,7 @@ export function check({ expected, given, lemma = null, kind = 'word', lex = null
   const why = explainExpected(target, lemma, kind, verb);
 
   // 1. German: in the list, or German letters
-  const ger = germanLeak(g, t);
+  const ger = germanLeak(g, t, () => analyses.length > 0);
   if (ger && !sameLemma) {
     return { ...r, type: 'german', nl: `${ger.nl} Hier: ${target}.`, en: `${ger.en} Here: ${target}.` };
   }

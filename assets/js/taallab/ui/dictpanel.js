@@ -7,6 +7,8 @@ import { renderText } from './words.js';
 import { lookupAt } from '../core/morph.js';
 import { norm, tokenize } from '../core/text.js';
 import { articlePattern } from '../core/dutch.js';
+import { ref } from '../core/refs.js';
+import { CHECK } from '../core/items.js';
 import { CODE_NAMES } from '../dict.js';
 import { vfFromDict } from '../core/validate.js';
 import { commonsMp3, tatoebaAudio } from '../audio.js';
@@ -14,17 +16,17 @@ import { commonsMp3, tatoebaAudio } from '../audio.js';
 const POS_NL = { noun: 'zelfstandig naamwoord', verb: 'werkwoord', adj: 'bijvoeglijk naamwoord', adv: 'bijwoord', prep: 'voorzetsel', pron: 'voornaamwoord', det: 'lidwoord / aanwijzend', conj: 'voegwoord', intj: 'tussenwerpsel', num: 'telwoord', phrase: 'uitdrukking', prep_phrase: 'vaste uitdrukking', proverb: 'spreekwoord', article: 'lidwoord', contraction: 'samentrekking' };
 const POS_EN = { noun: 'noun', verb: 'verb', adj: 'adjective', adv: 'adverb', prep: 'preposition', pron: 'pronoun', det: 'determiner', conj: 'conjunction', intj: 'interjection', num: 'numeral', phrase: 'phrase', prep_phrase: 'set phrase', proverb: 'proverb', article: 'article', contraction: 'contraction' };
 
+// How common the word is: its rank in a subtitle word-frequency list (FrequencyWords). A fact, not a level.
 export function level(fr) {
   if (!fr) return null;
-  if (fr <= 1000) return { nl: 'heel vaak · ±A1–A2', en: 'very common · ±A1–A2' };
-  if (fr <= 3000) return { nl: 'vaak · ±A2–B1', en: 'common · ±A2–B1' };
-  if (fr <= 8000) return { nl: 'gewoon · ±B1–B2', en: 'regular · ±B1–B2' };
-  return { nl: 'minder vaak · ±B2+', en: 'less common · ±B2+' };
+  const b = fr <= 1000 ? 1000 : fr <= 3000 ? 3000 : fr <= 8000 ? 8000 : null;
+  return b ? { nl: `bij de ${b} meest gebruikte woorden`, en: `among the ${b} most frequent words` } : { nl: 'minder vaak gebruikt', en: 'less frequent' };
 }
 
 export function externalLinks(word, pos) {
   const w = encodeURIComponent(word);
   const links = [
+    ['Woordenlijst (Taalunie)', `https://woordenlijst.org/zoeken/?q=${w}`],
     ['Van Dale', `https://www.vandale.nl/gratis-woordenboek/nederlands/betekenis/${w}`],
     ['Woorden.org', `https://www.woorden.org/woord/${w}`],
     ['Wiktionary NL', `https://nl.wiktionary.org/wiki/${w}`],
@@ -169,7 +171,7 @@ export function createDictPanel(app) {
     const meta = h('div', { class: 'tl-dict-meta' },
       e.ipa ? h('span', { class: 'tl-ipa' }, e.ipa) : null,
       e.hy ? h('span', {}, e.hy) : null,
-      lv ? h('span', { title: L('Schatting op basis van hoe vaak het woord in ondertitels staat', 'Estimate from subtitle frequency') }, lv[lang] || lv.nl) : null,
+      lv ? h('span', { title: L('Volgens een frequentielijst van ondertitels (FrequencyWords)', 'From a subtitle frequency list (FrequencyWords)') }, lv[lang] || lv.nl) : null,
       r.why === 'form' && r.code ? h('span', { class: 'tl-badge' }, `${ctx ? ctx.tokens[ctx.index].t : ''} = ${CODE_NAMES[r.code]?.[lang] || r.code}`) : null,
       r.why === 'separable' ? h('span', { class: 'tl-badge' }, L(`scheidbaar: ${r.parts.join(' … ')}`, `separable: ${r.parts.join(' … ')}`)) : null);
     const gloss = h('ol', { class: 'tl-gloss', lang: 'en' }, (e.g || []).map((g) => h('li', {}, g)));
@@ -186,30 +188,53 @@ export function createDictPanel(app) {
     return box;
   }
 
+  function refLink(id) {
+    const r = ref(id, app.lang());
+    return r ? h('a', { href: r.url, target: '_blank', rel: 'noopener', class: 'tl-ref', title: r.label }, r.short) : null;
+  }
+
+  function checkLine(kind, extra = null) {
+    const c = kind === 'conflict' ? { nl: 'bronnen spreken elkaar tegen', en: 'sources disagree' } : CHECK[kind] || CHECK.one;
+    return h('span', { class: ['tl-status', `tl-status--${kind}`] }, app.lang() === 'en' ? c.en : c.nl, extra ? h('small', { class: 'tl-muted' }, ' ', extra) : null);
+  }
+
   function formsView(e) {
     const rows = [];
     if (e.p === 'noun') {
       if (e.pl) rows.push([L('meervoud', 'plural'), `de ${e.pl.join(' / ')}`]);
       if (e.dim) rows.push([L('verkleinwoord', 'diminutive'), `het ${e.dim.join(' / ')}`]);
       if (!e.a) rows.push([L('lidwoord', 'article'), L('onbekend in de bron', 'not in the source')]);
-      const pat = e.a && articlePattern(e.w);
-      if (pat) rows.push([L('regel', 'pattern'), (app.lang() === 'en' ? pat.en : pat.nl) + (pat.art !== e.a.split('/')[0] && !e.a.includes(pat.art) ? L(' — dit woord is een uitzondering!', ' — this word is an exception!') : '')]);
+      const pm = e.a && articlePattern(e.w, e.a);
+      if (pm) rows.push([L('tendens', 'tendency'), h('span', {}, (app.lang() === 'en' ? pm.pattern.en : pm.pattern.nl),
+        pm.fits ? '' : h('strong', {}, L(' Dit woord is een uitzondering.', ' This word is an exception.')), ' ', refLink(pm.pattern.ref))]);
+      rows.push([L('controle', 'check'), checkLine(e.ak === 2 ? 'two' : e.ak === 0 ? 'conflict' : 'one',
+        e.ak === 0 ? L('De bronnen geven een ander lidwoord: dit woord komt niet in oefeningen.', 'The sources give different articles: this word is not used in exercises.') : null)]);
     }
     if (e.p === 'verb' && e.v) {
       const v = e.v;
+      const F = (c) => (v.f?.[c] || []).join(' / ');
+      const X = (c) => (v.x?.[c] || []).join(' / ');
+      const one = (c, fallback) => F(c) || (X(c) ? `${X(c)} ¹` : fallback ? `${fallback} ¹` : '?');
       const aux = v.aux === 'z' ? 'is' : v.aux === 'hz' ? 'is / heeft' : 'heeft';
-      rows.push([L('rij', 'principal parts'), h('span', { class: 'tl-nl' }, `${e.w} – ${v.ps || '?'} (${v.pl || '?'}) – ${aux} ${v.pp || '?'}`)]);
-      rows.push([L('nu', 'present'), `ik ${v.p1 || '?'} · hij ${v.p3 || '?'}`]);
-      rows.push([L('soort', 'type'), v.t === 'st' ? L('sterk (klinker verandert)', 'strong (vowel changes)') : v.t === 'wk' ? L('zwak (regelmatig)', 'weak (regular)') : L('onregelmatig', 'irregular')]);
-      if (v.sep) rows.push([L('scheidbaar', 'separable'), L(`hij ${v.p3 || ''} … (${v.sep} gaat naar het eind)`, `he ${v.p3 || ''} … (${v.sep} goes to the end)`)]);
-      if (v.auxN) rows.push([L('hulpwerkwoord', 'auxiliary'), v.auxN]);
-      else if (v.auxD) rows.push([L('hulpwerkwoord', 'auxiliary'), h('span', { class: 'tl-muted' }, L('heeft — de bron noemt geen “zijn”; niet door een mens gecontroleerd', 'heeft — the source names no “zijn”; not checked by a person'))]);
+      rows.push([L('rij', 'principal parts'), h('span', { class: 'tl-nl' }, `${e.w} – ${one('ps', v.ps)} (${one('ppl', v.pl)}) – ${aux} ${one('pp', v.pp)}`)]);
+      rows.push([L('nu', 'present'), h('span', { class: 'tl-nl' }, `ik ${one('ik', v.p1)} · jij ${one('jij')} · ${one('jijInv')} jij? · u ${one('u')} · hij ${one('hij', v.p3)} · wij ${one('pl')}`)]);
+      const xs = Object.keys(v.x || {}).filter((c) => v.f?.[c]);
+      if (xs.length) rows.push([L('ook', 'also'), h('span', { class: 'tl-muted' }, xs.map((c) => `${c}: ${X(c)}`).join(' · '), L(' (één bron; goed gerekend, niet geoefend)', ' (one source; accepted, not taught)'))]);
+      for (const [k, n] of Object.entries(v.n || {})) rows.push([L('let op', 'note'), h('span', {}, `${n[0]} `, h('a', { href: n[2], target: '_blank', rel: 'noopener' }, n[1]))]);
+      rows.push([L('soort', 'type'), (v.t === 'st' ? L('sterk (klinker verandert)', 'strong (vowel changes)') : v.t === 'wk' ? L('zwak (regelmatig)', 'weak (regular)') : L('onregelmatig', 'irregular')) + (v.k?.t === 2 ? '' : L(' ¹', ' ¹'))]);
+      if (v.sep) rows.push([L('scheidbaar', 'separable'), L(`hij ${F('hij') || v.p3 || ''} (${v.sep} gaat naar het eind)`, `he ${F('hij') || v.p3 || ''} (${v.sep} goes to the end)`)]);
+      if (v.auxN) rows.push([L('hulpwerkwoord', 'auxiliary'), h('span', {}, v.auxN, ' ', v.auxR ? h('a', { href: v.auxR[1], target: '_blank', rel: 'noopener' }, v.auxR[0]) : null)]);
+      else if (v.auxR) rows.push([L('hulpwerkwoord', 'auxiliary'), h('span', {}, aux, ' ', h('a', { href: v.auxR[1], target: '_blank', rel: 'noopener' }, v.auxR[0]))]);
+      else if (v.k?.aux === 2) rows.push([L('hulpwerkwoord', 'auxiliary'), aux]);
+      else rows.push([L('hulpwerkwoord', 'auxiliary'), h('span', { class: 'tl-muted' }, `${aux} ¹`)]);
+      rows.push([L('controle', 'check'), checkLine(v.f && Object.keys(v.f).length ? 'two' : 'one', L('¹ = maar één bron: niet gebruikt als goed antwoord in oefeningen.', '¹ = one source only: not used as the right answer in exercises.'))]);
     }
-    if (e.p === 'adj' && e.c) {
-      rows.push([L('trappen', 'comparison'), `${e.w} – ${e.c[0] || '?'} – ${e.c[1] || '?'}`]);
-      const fm = app.dict.formsOf(e);
-      const withE = Object.keys(fm).find((f) => fm[f] === 'adjE');
-      if (withE) rows.push([L('met -e', 'with -e'), `de ${withE} …, een ${e.w} huis / een ${withE} boom`]);
+    if (e.p === 'adj' && (e.j || e.c)) {
+      const j = e.j || {};
+      if (j.c || e.c) rows.push([L('trappen', 'comparison'), `${e.w} – ${(j.c || [e.c?.[0] ? e.c[0] + ' ¹' : '?']).join(' / ')} – ${(j.se ? j.se.map((x) => x.replace(/e$/, '')) : [e.c?.[1] ? e.c[1] + ' ¹' : '?']).join(' / ')}`]);
+      if (j.noE) rows.push([L('met -e', 'with -e'), h('span', {}, L('krijgt nooit -e', 'never takes -e'), ' ', refLink('adjGeenE'))]);
+      else if (j.e) rows.push([L('met -e', 'with -e'), h('span', {}, `de ${j.e[0]} …, een ${e.w} … (het-woord) `, refLink('adjE'))]);
+      rows.push([L('controle', 'check'), checkLine(j.e || j.noE ? 'two' : 'one')]);
     }
     if (!rows.length) return null;
     return h('dl', { class: 'tl-forms' }, rows.map(([k, v]) => [h('dt', {}, k), h('dd', {}, v)]));

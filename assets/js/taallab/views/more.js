@@ -9,6 +9,9 @@ import { makeBackup, readBackup, restoreBackup } from '../backup.js';
 import { LAYERS } from '../ui/words.js';
 import { dutchVoices, hasTts, EXTERNAL_HOSTS } from '../audio.js';
 import { externalLinks } from '../ui/dictpanel.js';
+import { buildReport } from '../core/attempts.js';
+import { reviewExport, CHECK } from '../core/items.js';
+import * as db from '../store/db.js';
 
 const LAYER_HINTS = {
   dehet: ['de: blauwe lijn, het: dubbele oranje lijn', 'de: blue line, het: double orange line'],
@@ -21,6 +24,8 @@ const TABS = [
   ['import', 'Importeren', 'Import'],
   ['export', 'Exporteren', 'Export'],
   ['backup', 'Back-up', 'Backup'],
+  ['log', 'Leerlog', 'Learning log'],
+  ['check', 'Controle', 'Check'],
   ['settings', 'Instellingen', 'Settings'],
   ['about', 'Over & bronnen', 'About & sources'],
 ];
@@ -40,7 +45,7 @@ export function moreView(app, params = {}) {
     clear(bar).append(...TABS.map(([id, nl, en]) => h('button', {
       type: 'button', role: 'tab', class: ['tl-subtab', id === tab && 'is-on'], 'aria-selected': String(id === tab), onclick: () => show(id),
     }, L(nl, en))));
-    const v = { import: () => importView(app), export: exportTab, backup: backupTab, settings: settingsTab, about: aboutTab }[t]();
+    const v = { import: () => importView(app), export: exportTab, backup: backupTab, settings: settingsTab, about: aboutTab, log: logTab, check: checkTab }[t]();
     clear(body).append(v.el || v);
     disposeTab = v.dispose || null;
   }
@@ -271,10 +276,19 @@ export function moreView(app, params = {}) {
       h('label', { class: 'tl-field' }, h('span', {}, L('Opnames van echte sprekers laden', 'Load recordings by real speakers')), extSel),
       h('p', { class: 'tl-muted' }, L(`Opnames komen van ${EXTERNAL_HOSTS.join(' en ')}. Die sites zien dan je IP-adres, zoals bij elke website.`, `Recordings come from ${EXTERNAL_HOSTS.join(' and ')}. Those sites then see your IP address, as with any website.`)),
       h('label', { class: 'tl-field' }, h('span', {}, L('Computerstem', 'Computer voice')), voiceSel),
+      h('p', { class: 'tl-muted' }, L('Een computerstem is synthetisch: uitspraak en klemtoon kunnen afwijken van een echte spreker.', 'A computer voice is synthetic: pronunciation and stress can differ from a real speaker.')),
       !voices.length ? h('p', { class: 'tl-warn' }, L('Deze browser heeft geen Nederlandse stem. In Windows: Instellingen → Tijd en taal → Spraak → stem toevoegen → Nederlands. Daarna de pagina herladen.',
         'This browser has no Dutch voice. In Windows: Settings → Time & language → Speech → add voices → Dutch. Then reload the page.')) : null,
       h('label', { class: 'tl-field' }, h('span', {}, L('Snelheid', 'Speed')), h('input', { type: 'range', min: 0.5, max: 1.3, step: 0.05, value: s.audio.rate, oninput: (e) => { s.audio.rate = Number(e.target.value); }, onchange: save }),
         btn([icon('speaker', 14), ' ', L('test', 'test')], () => app.say('Hoi! Zullen we straks samen een boterham eten in het park?'), 'tl-btn--small tl-btn--quiet')));
+
+    const webSel = h('select', { class: 'tl-in', onchange: async (e) => { s.webTexts = e.target.value === 'ask' ? null : e.target.value === 'yes'; await save(); } },
+      h('option', { value: 'ask', selected: s.webTexts == null }, L('eerst vragen', 'ask first')),
+      h('option', { value: 'yes', selected: s.webTexts === true }, L('ja', 'yes')),
+      h('option', { value: 'no', selected: s.webTexts === false }, L('nee, alleen de offline lijst', 'no, offline list only')));
+    const web = h('div', { class: 'tl-stack-s' },
+      h('label', { class: 'tl-field' }, h('span', {}, L('Teksten zoeken op nl.wikipedia.org', 'Search texts on nl.wikipedia.org')), webSel),
+      h('p', { class: 'tl-muted' }, L('Alleen bij “Zoek een tekst”. Wikipedia ziet je IP-adres en het onderwerp; niets uit je woordenbank.', 'Only for “Find a text”. Wikipedia sees your IP address and the topic; nothing from your word bank.')));
 
     const study = h('div', { class: 'tl-stack-s' },
       num(L('Kaarten per sessie', 'Cards per session'), () => s.daily.limit, (v) => { s.daily.limit = v; }, 5, 100),
@@ -308,6 +322,7 @@ export function moreView(app, params = {}) {
       h('div', { class: 'tl-card' }, h('h3', { class: 'tl-h3' }, LH('Taal', 'Language')), langRow),
       h('div', { class: 'tl-card' }, h('h3', { class: 'tl-h3' }, LH('Kleuren in teksten', 'Colours in texts')), colors),
       h('div', { class: 'tl-card' }, h('h3', { class: 'tl-h3' }, LH('Geluid', 'Sound')), audio),
+      h('div', { class: 'tl-card' }, h('h3', { class: 'tl-h3' }, LH('Teksten van internet', 'Texts from the web')), web),
       h('div', { class: 'tl-card' }, h('h3', { class: 'tl-h3' }, LH('Oefenen', 'Practice')), study),
       h('div', { class: 'tl-card' }, h('h3', { class: 'tl-h3' }, LH('Lijsten', 'Lists')), listsBox));
     return box;
@@ -328,8 +343,8 @@ export function moreView(app, params = {}) {
           h('li', {}, L('Geen account, geen tracking, geen advertenties, geen API-sleutels.', 'No account, no tracking, no ads, no API keys.')),
           h('li', {}, L('Je woorden, teksten en antwoorden blijven in je browser. Import gebeurt in je browser; niets wordt geüpload.', 'Your words, texts and answers stay in your browser. Import happens in your browser; nothing is uploaded.')),
           h('li', {}, L('Het woordenboek wordt in kleine stukjes van deze website geladen (samen ± 30 MB, je laadt alleen wat je opzoekt).', 'The dictionary is loaded from this website in small pieces (about 30 MB in total; you only load what you look up).')),
-          h('li', {}, L(`Andere sites alleen als je het kiest: opnames van ${EXTERNAL_HOSTS.join(' en ')} (eerst toestemming), en links naar woordenboeken (openen in een nieuw tabblad).`,
-            `Other sites only when you choose: recordings from ${EXTERNAL_HOSTS.join(' and ')} (permission first), and links to dictionaries (open in a new tab).`)))),
+          h('li', {}, L(`Andere sites alleen als je het kiest: opnames van ${EXTERNAL_HOSTS.join(' en ')} (eerst toestemming), teksten van nl.wikipedia.org bij “Zoek een tekst” (eerst toestemming), en links naar woordenboeken en nieuwssites (openen in een nieuw tabblad).`,
+            `Other sites only when you choose: recordings from ${EXTERNAL_HOSTS.join(' and ')} (permission first), texts from nl.wikipedia.org in “Find a text” (permission first), and links to dictionaries and news sites (open in a new tab).`)))),
       h('div', { class: 'tl-card' },
         h('h3', { class: 'tl-h3' }, LH('Bronnen en licenties', 'Sources and licences')),
         h('ul', { class: 'tl-sources' }, (m.sources || []).map((s) => h('li', {},
@@ -337,7 +352,9 @@ export function moreView(app, params = {}) {
         h('p', {}, L('Woordenboekdata: versie ', 'Dictionary data: version '), m.version || '?', m.counts ? ` · ${m.counts.lemmas} ${L('woorden', 'words')}, ${m.counts.sentences} ${L('voorbeeldzinnen', 'example sentences')}` : ''),
         h('p', { class: 'tl-muted' }, L('De Wiktionary-data is bewerkt (gefilterd, ingekort); dezelfde licentie CC BY-SA 4.0 geldt voor de afgeleide bestanden. Elke voorbeeldzin van Tatoeba toont de auteur en een link.',
           'The Wiktionary data was adapted (filtered, shortened); the same CC BY-SA 4.0 licence applies to the derived files. Every Tatoeba example shows its author and a link.')),
-        h('p', { class: 'tl-muted' }, L('Teksten gemarkeerd met “AI” zijn door een taalmodel geschreven en daarna nagekeken. Je kunt ze verbergen of aanpassen.', 'Texts marked “AI” were written by a language model and then checked. You can hide or edit them.'))),
+        (m.linkOnly || []).map((x) => h('p', { class: 'tl-muted' }, h('a', { href: x.url, target: '_blank', rel: 'noopener' }, x.name), L(': alleen gelinkt — de gebruiksvoorwaarden staan kopiëren niet toe.', ': linked only — its terms of use do not allow copying.'))),
+        h('p', { class: 'tl-muted' }, L('Er staan geen door AI geschreven teksten of zinnen in de oefeningen. Zelfgemaakte schema’s (bijvoorbeeld “ik ___ (lopen)”) zijn als zodanig gemarkeerd. Zie Meer → Controle.',
+          'No AI-written texts or sentences are used in the exercises. Frames made by the app (like “ik ___ (lopen)”) are marked as such. See More → Check.'))),
       h('div', { class: 'tl-card' },
         h('h3', { class: 'tl-h3' }, LH('Woordenboeken om op te zoeken', 'Dictionaries to look things up')),
         h('p', {}, L('Deze sites zijn niet vrij te gebruiken als data, dus Taallab linkt alleen naar ze (vanuit het woordpaneel):', 'These sites cannot be used as data, so Taallab only links to them (from the word panel):')),
@@ -345,10 +362,89 @@ export function moreView(app, params = {}) {
       h('div', { class: 'tl-card' },
         h('h3', { class: 'tl-h3' }, LH('Grenzen', 'Limits')),
         h('ul', {},
-          h('li', {}, L('De/het en is/heeft komen uit Wiktionary. Waar dat twijfelt, zegt de app het; bij twijfel: controleer even op Van Dale of Woorden.org.', 'De/het and is/heeft come from Wiktionary. Where that is unsure, the app says so; when in doubt, check Van Dale or Woorden.org.')),
+          h('li', {}, L('Lidwoorden, meervouden en werkwoordsvormen zijn vergeleken in twee bronnen (Engelse en Nederlandse Wiktionary; voor zes onregelmatige werkwoorden ook de ANS). Alleen wat overeenkomt komt in oefeningen. Dat maakt fouten minder waarschijnlijk, niet onmogelijk: zie je er een, gebruik “Meld fout”.',
+            'Articles, plurals and verb forms were compared in two sources (English and Dutch Wiktionary; for six irregular verbs also the ANS). Only what agrees is used in exercises. That makes errors less likely, not impossible: if you see one, use “Report error”.')),
           h('li', {}, L('De computerstem is die van je systeem; de kwaliteit verschilt per apparaat.', 'The computer voice is your system’s; quality varies by device.')),
           h('li', {}, L('Betekenissen zijn in het Engels (uit de Engelse Wiktionary).', 'Definitions are in English (from English Wiktionary).')))),
       h('p', { class: 'tl-muted tl-center' }, `Taallab ${app.version || ''}`));
+  }
+
+  // ---- learning log export ------------------------------------------------------------------------------------
+  function logTab() {
+    const box = h('div', { class: 'tl-card tl-stack' });
+    const out = h('textarea', { class: 'tl-in tl-mono', rows: 14, readonly: true, 'aria-label': L('Rapport', 'Report') });
+    const period = h('select', { class: 'tl-in' },
+      h('option', { value: 'last' }, L('Sinds de laatste export', 'Since the last export')),
+      h('option', { value: '7' }, L('Laatste 7 dagen', 'Last 7 days')),
+      h('option', { value: '30' }, L('Laatste 30 dagen', 'Last 30 days')),
+      h('option', { value: 'all' }, L('Alles', 'Everything')),
+      h('option', { value: 'custom' }, L('Van … tot …', 'From … to …')));
+    const fromIn = h('input', { type: 'date', class: 'tl-in', hidden: true });
+    const toIn = h('input', { type: 'date', class: 'tl-in', hidden: true });
+    period.onchange = () => { fromIn.hidden = toIn.hidden = period.value !== 'custom'; };
+    const mode = h('select', { class: 'tl-in' },
+      h('option', { value: 'summary' }, L('Samenvatting (kort genoeg voor een chat)', 'Summary (short enough for a chat)')),
+      h('option', { value: 'full' }, L('Volledig logboek', 'Full log')));
+    const free = h('input', { type: 'checkbox' });
+    let lastExport = 0;
+    app.bank.kvGet('lastLogExport').then((t) => { lastExport = t || 0; info.textContent = lastExport ? L(`Laatste export: ${isoDate(new Date(lastExport))}`, `Last export: ${isoDate(new Date(lastExport))}`) : L('Nog nooit geëxporteerd.', 'Never exported.'); });
+    const info = h('p', { class: 'tl-muted' });
+    async function make() {
+      const all = await db.getAll('log');
+      const now = Date.now();
+      let from = 0, to = now;
+      if (period.value === 'last') from = lastExport;
+      else if (period.value === '7' || period.value === '30') from = now - Number(period.value) * 86400000;
+      else if (period.value === 'custom') { from = fromIn.value ? Date.parse(fromIn.value) : 0; to = toIn.value ? Date.parse(toIn.value) + 86399999 : now; }
+      out.value = buildReport(all, { from, to, mode: mode.value, free: free.checked, lastExport });
+      return out.value;
+    }
+    async function done() { lastExport = Date.now(); await app.bank.kvSet('lastLogExport', lastExport); info.textContent = L(`Laatste export: ${isoDate(new Date(lastExport))}`, `Last export: ${isoDate(new Date(lastExport))}`); }
+    box.append(
+      h('h3', { class: 'tl-h3' }, LH('Leerlog voor Claude', 'Learning log for Claude')),
+      h('p', {}, L('Een tekst met wat je hebt geoefend: aantallen, fouten met je letterlijke antwoorden, onder welke instellingen. Alleen feiten, geen niveau-oordeel. Plak hem in een chat en vraag om uitleg of een plan.',
+        'A text with what you practised: counts, errors with your literal answers, under which settings. Facts only, no level judgement. Paste it into a chat and ask for an explanation or a plan.')),
+      h('div', { class: 'tl-row tl-wrap' }, h('label', {}, L('Periode ', 'Period '), period), fromIn, toIn, h('label', {}, L('Soort ', 'Kind '), mode)),
+      h('label', { class: 'tl-check-row' }, free, L(' Ook mijn eigen zinnen (vrij geschreven antwoorden)', ' Include my own sentences (free-written answers)')),
+      h('div', { class: 'tl-row' },
+        btn(LH('Maak rapport', 'Make report'), make, 'tl-btn--primary'),
+        btn([icon('check', 14), LH(' Kopieer', ' Copy')], async () => { const t = out.value || await make(); await navigator.clipboard.writeText(t); toast(app.root, L('Gekopieerd.', 'Copied.')); done(); }),
+        btn(LH('Download .txt', 'Download .txt'), async () => { const t = out.value || await make(); download(`taallab-leerlog-${isoDate(new Date())}.txt`, t, 'text/plain;charset=utf-8'); done(); })),
+      info, out,
+      h('p', { class: 'tl-muted' }, L('Het logboek staat in deze browser en zit in elke back-up. Er gaat niets vanzelf naar buiten.', 'The log is in this browser and in every backup. Nothing leaves by itself.')));
+    return box;
+  }
+
+  // ---- reported and unchecked items ----------------------------------------------------------------------------
+  function checkTab() {
+    const box = h('div', { class: 'tl-stack' });
+    async function render() {
+      const reps = app.reports.all();
+      const open = reps.filter((r) => !r.restored);
+      const all = await db.getAll('log');
+      const seen = new Map();
+      for (const l of all) if (l.kind === 'attempt' && l.chk && !['two', 'native', 'own'].includes(l.chk) && !seen.has(l.item)) {
+        seen.set(l.item, { kind: l.ex, text: l.sent || l.item, expected: l.expected, check: l.chk, src: (l.src || []).map((x) => ({ name: x })) });
+      }
+      clear(box).append(
+        h('div', { class: 'tl-card tl-stack' },
+          h('h3', { class: 'tl-h3' }, LH('Hoe is de inhoud gecontroleerd?', 'How was the content checked?')),
+          h('ul', {}, Object.entries(CHECK).map(([k, c]) => h('li', {}, h('span', { class: ['tl-status', `tl-status--${k}`] }, app.lang() === 'en' ? c.en : c.nl)))),
+          h('p', { class: 'tl-muted' }, L('Geen enkele controle is volledig. Met “Meld fout” verberg je een item meteen.', 'No check is complete. “Report error” hides an item at once.'))),
+        h('div', { class: 'tl-card tl-stack' },
+          h('h3', { class: 'tl-h3' }, L(`Gemeld (${open.length})`, `Reported (${open.length})`)),
+          open.length ? h('ul', { class: 'tl-reports' }, open.map((r) => h('li', {},
+            h('span', { lang: 'nl' }, r.text), r.expected ? h('span', { class: 'tl-muted' }, ` → ${r.expected}`) : null,
+            r.note ? h('em', {}, ` “${r.note}”`) : null, ' ',
+            btn(LH('Terugzetten', 'Restore'), async () => { await app.reports.restore(r.key); render(); }, 'tl-btn--tiny tl-btn--quiet')))) : h('p', { class: 'tl-muted' }, L('Niets gemeld.', 'Nothing reported.'))),
+        h('div', { class: 'tl-card tl-stack' },
+          h('h3', { class: 'tl-h3' }, LH('Export voor een moedertaalspreker', 'Export for a native speaker')),
+          h('p', {}, L(`Gemelde items (${open.length}) en items die je tegenkwam die niet door twee bronnen of een moedertaalspreker zijn gecontroleerd (${seen.size}).`,
+            `Reported items (${open.length}) and items you met that were not checked by two sources or a native speaker (${seen.size}).`)),
+          btn(LH('Download .txt', 'Download .txt'), () => download(`taallab-te-controleren-${isoDate(new Date())}.txt`, reviewExport(reps, [...seen.values()], app.lang()), 'text/plain;charset=utf-8'), 'tl-btn--primary')));
+    }
+    render();
+    return box;
   }
 
   show(tab);

@@ -81,7 +81,7 @@ export function reviewView(app, params = {}) {
     const card = el.querySelector('.tl-qcard');
     clear(card);
     card.append(h('div', { class: 'tl-qcard-skill' }, h('span', { class: 'tl-badge' }, SKILLS[item.skill][app.lang()] || item.skill)));
-    const ctx = { entry, de, gap, item, card, formCodes, sentences };
+    const ctx = { entry, de, gap, item, card, formCodes, sentences, t0: Date.now() };
     if (type === 'gap') gapCard(ctx);
     else if (type === 'mean2nl' || type === 'pic2nl') typeCard(ctx, type);
     else if (type === 'artpl') artCard(ctx);
@@ -121,7 +121,7 @@ export function reviewView(app, params = {}) {
   async function grade(ctx, skill, result, { guessed = false, selfGrade = null, card = '', sentenceKey = null } = {}) {
     const { entry, log } = applyAnswer(app.bank.get(ctx.entry.id), skill, result, { guessed, selfGrade, card, sentenceKey, opts: { retention: app.bank.settings.retention } });
     await app.bank.save(entry);
-    await app.bank.log({ ...log, nl: entry.nl, lemma: entry.lemma });
+    await app.bank.log({ ...log, nl: entry.nl, lemma: entry.lemma, ms: Date.now() - (ctx.t0 || Date.now()), sent: ctx.gap?.text || ctx.gap?.sentence || undefined });
     session.results.push({ id: entry.id, skill, ok: log.ok, type: log.type, guessed, expected: log.expected, given: log.given, nl: entry.nl, isNew: ctx.entry.skills[skill]?.st === 0 });
     // a wrong answer comes back once more at the end of this session
     if (!log.ok && !session.queue.slice(session.i + 1).some((q) => q.id === entry.id && q.skill === skill) && session.queue.length < 60) {

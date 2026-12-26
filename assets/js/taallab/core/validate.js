@@ -110,7 +110,8 @@ export async function validate(cands, dict, bank = []) {
 }
 
 export function vfFromDict(v) {
-  return { p1: v.p1 || '', p3: v.p3 || '', ps: v.ps || '', psPl: v.pl || '', pp: v.pp || '', aux: v.aux || 'h', auxNote: v.auxN || '', auxDefault: !!v.auxD, type: v.t || '', sep: v.sep || '' };
+  const F = (c, old) => v.f?.[c]?.[0] || old || '';
+  return { p1: F('ik', v.p1), p3: F('hij', v.p3), ps: F('ps', v.ps), psPl: F('ppl', v.pl), pp: F('pp', v.pp), aux: v.aux || 'h', auxNote: v.auxN || '', auxDefault: !!v.auxD && v.k?.aux !== 2, type: v.t || '', sep: v.sep || '' };
 }
 
 // Applies accepted fixes to candidates (returns new objects; rejected issues change nothing).
