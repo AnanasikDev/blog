@@ -1,0 +1,35 @@
+{{- /*
+  Drawing Lab embed: 3D reference shots for drawing practice.
+    {{< drawlab >}}
+  Models that come with the page: put .glb / .gltf (+ .bin) / .obj / .fbx / .stl files in a "models"
+  folder next to the page's index.md. Name and tag them in the page's front matter (optional; untagged
+  files get tags guessed from their file names). Visitors can also add their own models in the app;
+  those stay in their browser.
+    resources:
+      - src: models/fox.glb
+        title: Fox
+        params:
+          tags: [animal, full body]
+  The JS/CSS are built from assets/ with Hugo Pipes and included on every use (see plankit.html).
+*/ -}}
+{{- $opts := dict "targetPath" "js/drawlab.js" "format" "iife" "target" "es2020" "minify" hugo.IsProduction -}}
+{{- $js := resources.Get "js/drawlab/index.js" | js.Build $opts -}}
+{{- $css := resources.Get "scss/apps/drawlab.scss" | toCSS (dict "targetPath" "css/drawlab.css") -}}
+{{- if hugo.IsProduction -}}
+  {{- $js = $js | fingerprint -}}
+  {{- $css = $css | minify | fingerprint -}}
+{{- end -}}
+{{- $models := slice -}}
+{{- range .Page.Resources.Match "models/**" -}}
+  {{- $ext := path.Ext .Name | lower -}}
+  {{- if not (in (slice ".glb" ".gltf" ".obj" ".fbx" ".stl") $ext) }}{{ continue }}{{ end -}}
+  {{- $name := .Title | default (path.Base .Name) -}}
+  {{- if eq $name .Name }}{{ $name = strings.TrimSuffix $ext (path.Base .Name) }}{{ end -}}
+  {{- $models = $models | append (dict "name" $name "url" .RelPermalink "tags" (.Params.tags | default slice)) -}}
+{{- end }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}"{{ with $css.Data.Integrity }} integrity="{{ . }}"{{ end }}>
+<script defer src="{{ $js.RelPermalink }}"{{ with $js.Data.Integrity }} integrity="{{ . }}"{{ end }}></script>
+<div class="drawlab-embed" data-drawlab>
+  <script type="application/json" class="dl-imports">{{ $models | jsonify | safeJS }}</script>
+  <noscript>Drawing Lab needs JavaScript and WebGL.</noscript>
+</div>
