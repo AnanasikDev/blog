@@ -1,0 +1,6 @@
+{
+  "type": "module",
+  "private": true,
+  "description": "Tests for WriteYourImage (assets/js/write-your-image). Run: node --test tools/write-your-image/test/",
+  "scripts": { "test": "node --test test/" }
+}

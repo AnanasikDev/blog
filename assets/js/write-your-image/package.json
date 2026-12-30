@@ -1,0 +1,1 @@
+{ "type": "module", "private": true, "description": "WriteYourImage sources (ES modules; the type field lets Node run the tests in tools/write-your-image/test)" }

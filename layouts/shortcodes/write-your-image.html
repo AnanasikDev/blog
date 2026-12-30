@@ -1,0 +1,20 @@
+{{- /*
+  write-your-image embed: write a small program, see the picture drawn on the GPU, export it.
+  No server: programs, settings and added pictures stay in the visitor's browser.
+    {{< write-your-image >}}
+  Params: theme (auto|light|dark), id
+  On a page with `layout: app` and `appWidth: screen` the app fills the whole window.
+  The JS/CSS are built from assets/ with Hugo Pipes; mount() skips elements already mounted.
+*/ -}}
+{{- $theme := .Get "theme" | default "auto" -}}
+{{- $opts := dict "targetPath" "js/write-your-image.js" "format" "iife" "target" "es2020" "minify" hugo.IsProduction -}}
+{{- $js := resources.Get "js/write-your-image/index.js" | js.Build $opts -}}
+{{- $css := resources.Get "scss/apps/write-your-image.scss" | toCSS (dict "targetPath" "css/write-your-image.css") -}}
+{{- if hugo.IsProduction -}}
+  {{- $js = $js | fingerprint -}}
+  {{- $css = $css | minify | fingerprint -}}
+{{- end }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}"{{ with $css.Data.Integrity }} integrity="{{ . }}"{{ end }}>
+<script defer src="{{ $js.RelPermalink }}"{{ with $js.Data.Integrity }} integrity="{{ . }}"{{ end }}></script>
+<div class="wyi-embed" data-write-your-image data-theme="{{ $theme }}" data-home="{{ "/" | relLangURL }}"
+  {{- with .Get "id" }} id="{{ . }}"{{ end }}></div>
