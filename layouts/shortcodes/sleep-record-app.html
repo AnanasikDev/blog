@@ -1,0 +1,20 @@
+{{- /*
+  sleep-record-app embed: a daily sleep diary (wake-up, morning, evening) copied as text. No server;
+  entries stay in the visitor's browser (localStorage).
+    {{< sleep-record-app >}}
+  Params: theme (auto|light|dark), id
+  The JS/CSS are built from assets/ with Hugo Pipes and included on every use (see plankit.html for why);
+  mount() skips elements that are already mounted.
+*/ -}}
+{{- $theme := .Get "theme" | default "auto" -}}
+{{- $opts := dict "targetPath" "js/sleep-record-app.js" "format" "iife" "target" "es2020" "minify" hugo.IsProduction -}}
+{{- $js := resources.Get "js/sleep-record-app/index.js" | js.Build $opts -}}
+{{- $css := resources.Get "scss/apps/sleep-record-app.scss" | toCSS (dict "targetPath" "css/sleep-record-app.css") -}}
+{{- if hugo.IsProduction -}}
+  {{- $js = $js | fingerprint -}}
+  {{- $css = $css | minify | fingerprint -}}
+{{- end }}
+<link rel="stylesheet" href="{{ $css.RelPermalink }}"{{ with $css.Data.Integrity }} integrity="{{ . }}"{{ end }}>
+<script defer src="{{ $js.RelPermalink }}"{{ with $js.Data.Integrity }} integrity="{{ . }}"{{ end }}></script>
+<div class="sleep-record-embed" data-sleep-record data-theme="{{ $theme }}"
+  {{- with .Get "id" }} id="{{ . }}"{{ end }}></div>
