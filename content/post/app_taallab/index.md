@@ -1,5 +1,7 @@
 ---
 title: Taallab — Dutch practice
+type: app
+language: en
 slug: app_taallab
 date: 2026-12-26
 readTime: false

@@ -1,0 +1,35 @@
+{{- /*
+  Read overview (content/read/_index.md, layout: read). Lists every page in the main
+  sections whose front matter says `type: article` or `type: fiction`, newest first,
+  with the same cards as the home page.
+*/ -}}
+
+{{ define "body-class" }}read-page{{ end }}
+
+{{ define "main" }}
+    <header class="read-header">
+        <h1 class="read-title">{{ .Title }}</h1>
+        {{ with .Description }}<p class="read-subtitle">{{ . }}</p>{{ end }}
+        <ul class="type-legend" aria-label="Colour key">
+            <li style="--pop-color: var(--type-article)">Article</li>
+            <li style="--pop-color: var(--type-fiction)">Fiction</li>
+        </ul>
+    </header>
+
+    {{ $pages := where .Site.RegularPages "Section" "in" .Site.Params.mainSections }}
+    {{ $pages = where $pages "Type" "in" (slice "article" "fiction") }}
+    {{ $pages = where $pages "Params.hidden" "!=" true }}
+    {{ $pag := .Paginate $pages }}
+    <section class="article-list">
+        {{ range $pag.Pages }}
+            {{ partial "article-list/default" . }}
+        {{ end }}
+    </section>
+
+    {{- partial "pagination.html" . -}}
+    {{- partial "footer/footer" . -}}
+{{ end }}
+
+{{ define "right-sidebar" }}
+    {{ partial "sidebar/right.html" (dict "Context" . "Scope" "homepage") }}
+{{ end }}

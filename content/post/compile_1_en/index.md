@@ -1,8 +1,11 @@
 ---
 title: Overview of the game "Compile"
-description: Story of my biggest project so far
+type: project
+language: en
+description: Isometric factory-building game set on an archipelago
 slug: compile_1
 date: 2026-07-16
+projectDate: "2022 – 2025"
 image: img4.png
 coverHeight: full
 categories:

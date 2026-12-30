@@ -1,5 +1,7 @@
 ---
 title: Lolly Jump (Русский)
+type: project
+language: ru
 description: Мобильная игра
 slug: lolly_jump_ru
 date: 2024-03-31
@@ -12,6 +14,7 @@ tags:
     - Programming
     - Unity
     - Russian
+    - C#
 seealso:
      - https://ananasikdev.github.io/blog/p/lolly_jump_en/ | Read in English | language | showInList
 ---

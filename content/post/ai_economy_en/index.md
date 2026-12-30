@@ -1,5 +1,7 @@
 ---
 title: Why AI cannot be too devastating
+type: article
+language: en
 description: Economy has self balancing nature that will not allow anything overly powerful
 slug: ai_economy
 date: 2026-07-07

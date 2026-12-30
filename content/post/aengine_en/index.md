@@ -1,5 +1,7 @@
 ---
 title: AEngine & Strike
+type: project
+language: en
 description: My first game engine made as an intake project for Breda University, plus a little game
 slug: aengine
 date: 2025-01-09

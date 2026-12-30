@@ -1,6 +1,8 @@
 ---
 title: Bomberman clone
-description: Y1A First project at BUas in Year 1. Bomberman NES replica in C++
+type: project
+language: en
+description: Bomberman NES replica in C++ for two players
 slug: bomberman_clone
 date: 2025-11-07
 image: cover.png

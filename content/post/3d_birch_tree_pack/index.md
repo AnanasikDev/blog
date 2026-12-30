@@ -1,5 +1,7 @@
 ---
 title: 3D Voxel-art birches for sale!
+type: project
+language: en
 description: 21 high quality voxel birch trees are available for sale
 slug: 3d_birch_tree_pack
 date: 2025-08-31

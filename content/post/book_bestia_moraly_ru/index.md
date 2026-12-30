@@ -1,5 +1,7 @@
 ---
 title: Бестия морали
+type: fiction
+language: ru
 description: Кто вас ведет и куда? Трилогия стихов о философии морального компаса.
 slug: book_bestia_moraly_ru
 date: 2023-02-23

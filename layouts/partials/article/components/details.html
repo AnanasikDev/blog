@@ -1,5 +1,5 @@
 <div class="article-details">
-    {{ if .Params.categories }}
+    {{ if and .Site.Params.showCategories .Params.categories }}
     <header class="article-category">
         {{ range (.GetTerms "categories") }}
             <a href="{{ .RelPermalink }}" {{ with .Params.style }}style="background-color: {{ .background }}; color: {{ .color }};"{{ end }}>
@@ -63,7 +63,7 @@
     <footer class="article-tags">
         <div>
             {{ partial "helper/icon" "tag" }}
-            {{ $tags := .GetTerms "tags" }}
+            {{ $tags := partial "helper/page-tags" . }}
             {{ $count := len $tags }}
             {{ range $index, $tag := $tags }}
                 {{ if $index }}, {{ end }}

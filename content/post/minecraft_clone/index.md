@@ -1,5 +1,7 @@
 ---
 title: Minecraft in C++
+type: project
+language: en
 description: Y1B Minecraft-like game I made in C++ and OpenGL in 8 weeks at Breda University of Applied Sciences
 slug: minecraft_clone
 date: 2026-01-16
@@ -15,6 +17,7 @@ tags:
     - English
     - 3D
     - Games
+    - C++
 seealso:
      - https://github.com/AnanasikDev/Minecraft | GitHub | brand-github | showInList
      - https://www.reddit.com/r/GraphicsProgramming/comments/1qnjpvb/buas_student_work_minecraft_project/ | Reddit | info | showInList

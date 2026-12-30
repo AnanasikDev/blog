@@ -1,5 +1,7 @@
 ---
 title: Закрой глаза
+type: fiction
+language: ru
 description: Сборник стихов
 slug: book_zakroy_glaza_ru
 date: 2025-04-20

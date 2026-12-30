@@ -1,5 +1,7 @@
 ---
 title: Think to the bones
+type: article
+language: en
 slug: think_to_the_bones
 date: 2026-12-29
 draft: true

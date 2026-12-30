@@ -1,5 +1,7 @@
 ---
 title: Journey to Euler's identity
+type: article
+language: en
 description: How to come up with trigonometry, calculus, complex numbers and Euler's identity!
 slug: intro_math_1_en
 date: 2026-05-15

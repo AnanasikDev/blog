@@ -1,0 +1,27 @@
+{{- /*
+  One cover <img> for a card. dict:
+    cover:  a result of helper/covers
+    op:     "resize" or "fill" (image processing), spec: e.g. "800x" or "800x450 smart"
+    retina: optional second spec for a 2x srcset (with op "resize")
+    lazy:   true for the first cover; later ones (slides) get data-src and load on first hover
+    alt:    alt text
+*/ -}}
+{{- $c := .cover -}}
+{{- $src := $c.permalink -}}
+{{- $srcset := "" -}}
+{{- $w := 0 }}{{ $h := 0 -}}
+{{- $r := $c.resource -}}
+{{- if and $r (default true site.Params.imageProcessing.cover.enabled) (not (in (slice "svg" "gif") $r.MediaType.SubType)) -}}
+    {{- $img := "" -}}
+    {{- if eq .op "fill" }}{{ $img = $r.Fill .spec }}{{ else }}{{ $img = $r.Resize .spec }}{{ end -}}
+    {{- $src = $img.RelPermalink }}{{ $w = $img.Width }}{{ $h = $img.Height -}}
+    {{- with .retina -}}
+        {{- $big := $r.Resize . -}}
+        {{- $srcset = printf "%s %dw, %s %dw" $img.RelPermalink $img.Width $big.RelPermalink $big.Width -}}
+    {{- end -}}
+{{- end -}}
+{{- if .lazy -}}
+<img src="{{ $src }}"{{ with $srcset }} srcset="{{ . }}"{{ end }}{{ if $w }} width="{{ $w }}" height="{{ $h }}"{{ end }} loading="lazy" alt="{{ .alt }}">
+{{- else -}}
+<img data-src="{{ $src }}"{{ with $srcset }} data-srcset="{{ . }}"{{ end }}{{ if $w }} width="{{ $w }}" height="{{ $h }}"{{ end }} alt="">
+{{- end -}}

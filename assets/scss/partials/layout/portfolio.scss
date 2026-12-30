@@ -1,0 +1,271 @@
+// Portfolio page (layouts/_default/gallery.html): no side panels, everything straight on
+// the site background, one centred column: avatar, about/skills markdown, project grid.
+
+body.portfolio-page {
+    // no left panel, so no balancing column on the right either (see grid.scss)
+    .container.extended::after {
+        display: none;
+    }
+
+    main.main {
+        width: 100%;
+        max-width: 1120px;
+        margin: 0 auto;
+        gap: 48px;
+    }
+}
+
+.portfolio-nav a {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 1.5rem;
+    color: var(--card-text-color-secondary);
+    transition: color 0.2s;
+
+    svg {
+        width: 20px;
+        height: 20px;
+    }
+
+    &:hover {
+        color: var(--card-text-color-main);
+    }
+}
+
+.portfolio-hero {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 10px;
+    margin-top: -20px;
+
+    .portfolio-avatar {
+        width: 160px;
+        height: 160px;
+        border-radius: 50%;
+        object-fit: cover;
+        box-shadow: var(--shadow-l2);
+        margin-bottom: 10px;
+    }
+
+    .portfolio-name {
+        margin: 0;
+        font-size: 3.4rem;
+        color: var(--card-text-color-main);
+    }
+
+    .portfolio-tagline {
+        margin: 0;
+        font-size: 1.7rem;
+        color: var(--card-text-color-secondary);
+    }
+
+    .portfolio-tagline--second {
+        margin-top: -4px;
+        font-size: 1.5rem;
+        color: var(--card-text-color-tertiary);
+    }
+}
+
+.portfolio-social {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 14px;
+    margin: 6px 0 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+        display: flex;
+        color: var(--card-text-color-secondary);
+        transition: color 0.2s, transform 0.2s;
+
+        &:hover {
+            color: var(--card-text-color-main);
+            transform: translateY(-1px);
+        }
+    }
+
+    svg {
+        width: 26px;
+        height: 26px;
+    }
+
+    // a link without an icon: link symbol + its name
+    .portfolio-link-text {
+        gap: 6px;
+        align-items: center;
+        font-size: 1.5rem;
+
+        svg {
+            width: 20px;
+            height: 20px;
+        }
+    }
+}
+
+// the markdown: plain text on the background, a comfortable reading width
+.portfolio-about {
+    width: 100%;
+    max-width: 760px;
+    margin: 0 auto;
+    font-size: 1.7rem;
+    line-height: 1.7;
+    color: var(--card-text-color-main);
+
+    h2 {
+        margin: 36px 0 12px;
+        font-size: 2.2rem;
+        color: var(--card-text-color-main);
+
+        &:first-child {
+            margin-top: 0;
+        }
+    }
+
+    h3 {
+        margin: 20px 0 10px;
+        font-size: 1.5rem;
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        color: var(--card-text-color-secondary);
+    }
+
+    p {
+        margin: 0 0 12px;
+    }
+
+    a {
+        color: var(--card-text-color-link);
+    }
+
+    // a list right under a ### heading: a row of chips
+    h3 + ul {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin: 0;
+        padding: 0;
+        list-style: none;
+
+        li {
+            padding: 4px 12px;
+            border-radius: var(--tag-border-radius);
+            border: 1px solid color-mix(in srgb, var(--card-text-color-main) 22%, transparent);
+            font-size: 1.45rem;
+            line-height: 1.6;
+        }
+    }
+}
+
+.portfolio-projects {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+}
+
+.portfolio-heading {
+    margin: 0;
+    text-align: center;
+    font-size: 2.2rem;
+    color: var(--card-text-color-main);
+}
+
+// all cards the same size: equal columns, and every row as tall as the tallest card
+.portfolio-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    grid-auto-rows: 1fr;
+    gap: 28px;
+
+    @include respond(sm) {
+        grid-template-columns: repeat(2, 1fr);
+    }
+
+    @include respond(lg) {
+        grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+.portfolio-card {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    border-radius: var(--card-border-radius);
+    background: var(--card-background);
+    box-shadow: var(--shadow-l1);
+    color: var(--card-text-color-main);
+}
+
+.portfolio-card-art {
+    aspect-ratio: 16 / 10;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: color-mix(in srgb, var(--pop-color) 30%, var(--card-background));
+
+    // scaled to the frame, stretched if the shape differs: never cropped, never letterboxed
+    img {
+        width: 100%;
+        height: 100%;
+        object-fit: fill;
+        display: block;
+    }
+}
+
+.portfolio-card-glyph {
+    font-size: 5rem;
+    color: #fff;
+}
+
+.portfolio-card-body {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    flex-grow: 1;
+    padding: 16px 20px 18px;
+}
+
+.portfolio-card-title {
+    margin: 0;
+    font-size: 1.9rem;
+    line-height: 1.35;
+    color: var(--card-text-color-main);
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.portfolio-card-date {
+    margin: -2px 0 0;
+    font-size: 1.3rem;
+    letter-spacing: 0.03em;
+    color: var(--pop-color);
+}
+
+.portfolio-card-desc {
+    margin: 0;
+    font-size: 1.4rem;
+    line-height: 1.5;
+    color: var(--card-text-color-secondary);
+    display: -webkit-box;
+    -webkit-line-clamp: 3;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.portfolio-card-tags {
+    margin: auto 0 0;
+    padding-top: 6px;
+    font-size: 1.25rem;
+    color: var(--card-text-color-tertiary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}

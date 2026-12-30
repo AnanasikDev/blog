@@ -1,5 +1,7 @@
 ---
 title: First attempt on island generator
+type: project
+language: en
 description: I have been working on my game and needed a way to generate islands - so there it is!
 slug: unity_island_generator
 date: 2022-08-25
@@ -11,7 +13,6 @@ tags:
     - Programming
     - C#
     - Unity
-    - Proof of concept
     - Essay
     - English
 math: true

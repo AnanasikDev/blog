@@ -1,5 +1,11 @@
 # Pages placed under these sections will be shown on homepage and archive page.
 mainSections = ["post"]
+# Show categories on cards, on pages, in the right panel and on the archives page.
+# Off for now; the category pages themselves still exist (Portfolio is picked by category).
+showCategories = false
+# Order of a page's tags, everywhere they are listed (cards, pages, portfolio):
+#   "count": most used first, same order as the tag cloud;  "alpha": A to Z;  "page": as written
+tagOrder = "count"
 # Output page's full content in RSS.
 rssFullContent = true
 favicon = "favicon.png"
@@ -13,13 +19,34 @@ published = "Jan 02, 2006"
 lastUpdated = "Jan 02, 2006 15:04 MST"
 
 [sidebar]
-emoji = "🐯"
+# emoji = "🐯"   # little badge on the avatar; uncomment to bring it back
 subtitle = "Game dev, artist, furry"
 
 [sidebar.avatar]
 enabled = true
 local = true
 src = "img/avatar.png"
+
+[covers]
+# A page can have several covers:  image: [cover1.png, cover2.png]
+# In lists (home, Read, Portfolio, Apps) they then slide by, in a loop, while the card is hovered.
+slideInterval = 1.5   # seconds each cover stays
+slideDuration = 0.6   # seconds one slide takes
+
+[portfolio]
+# Project date on the Portfolio cards, between the title and the description.
+showDate = true
+# How it is written: a Go date layout, built from the reference date Mon Jan 2 2006.
+#   "2006"           -> 2021
+#   "2006-01"        -> 2021-03
+#   "01.2006"        -> 03.2021
+#   "Jan 2006"       -> Mar 2021
+#   "January 2006"   -> March 2021
+#   "Jan 2, 2006"    -> Mar 7, 2021
+#   ":date_medium"   -> Hugo's own medium date for the site language
+# The date is the post's `projectDate:` if it has one, otherwise its `date:`.
+# A projectDate that isn't a date (like "2021 – 2022") is shown exactly as written.
+dateFormat = "2006"
 
 [article]
 headingAnchor = false

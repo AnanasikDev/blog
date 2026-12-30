@@ -1,0 +1,6 @@
+{{- /* Position of every tag in the tag cloud order (most used first; ties A to Z), by its URL. */ -}}
+{{- $rank := dict -}}
+{{- range $i, $t := site.Taxonomies.tags.ByCount -}}
+    {{- $rank = merge $rank (dict $t.Page.RelPermalink (add $i 1)) -}}{{/* from 1: 0 would read as "missing" */}}
+{{- end -}}
+{{- return $rank -}}

@@ -1,5 +1,7 @@
 ---
 title: Lecture Computational Trigonometry
+type: article
+language: en
 slug: lecture_computational_trigonometry
 date: 2026-12-11
 readTime: true

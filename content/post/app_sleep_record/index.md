@@ -1,5 +1,7 @@
 ---
 title: Sleep Record
+type: app
+language: en
 slug: sleep-record-app
 date: 2026-12-30
 readTime: false

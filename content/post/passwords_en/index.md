@@ -1,5 +1,7 @@
 ---
 title: How strong is your password?
+type: article
+language: en
 description: While updating my passwords, I pondered about their security and how easily they can be cracked
 slug: passwords
 date: 2026-02-16

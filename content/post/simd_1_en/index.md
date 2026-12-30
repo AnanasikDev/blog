@@ -1,5 +1,7 @@
 ---
 title: SIMD part 1
+type: article
+language: en
 description: Let's explore the basics of SIMD!
 slug: simd_1_en
 date: 2026-03-28
@@ -12,6 +14,7 @@ tags:
     - Programming
     - Optimization
     - English
+    - C++
 ---
 
 **>Part 1: Introduction, how to read SIMD<**\

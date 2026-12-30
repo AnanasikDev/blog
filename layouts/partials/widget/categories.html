@@ -1,5 +1,6 @@
 {{- $context := .Context -}}
 {{- $limit := default 10 .Params.limit -}}
+{{- if $context.Site.Params.showCategories -}}
 <section class="widget tagCloud">
     <div class="widget-icon">
         {{ partial "helper/icon" "categories" }}
@@ -14,3 +15,4 @@
         {{ end }}
     </div>
 </section>
+{{- end -}}

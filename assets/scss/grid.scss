@@ -24,16 +24,36 @@
             --right-sidebar-max-width: 25%;
         }
 
+        // From lg up both side columns get the same fixed width, so the content
+        // between them sits exactly in the middle of the page.
         @include respond(lg) {
             max-width: 1280px;
-            --left-sidebar-max-width: 15%;
-            --right-sidebar-max-width: 25%;
+            --side-column: 200px;
+            --left-sidebar-max-width: var(--side-column);
+            --right-sidebar-max-width: var(--side-column);
+
+            .left-sidebar,
+            .right-sidebar {
+                flex: 0 0 var(--side-column);
+                width: var(--side-column);
+            }
+
+            // Pages without a right panel (portfolio, apps list, archives, short posts)
+            // get an empty column of the same width instead; app pages keep the room.
+            &:not(:has(> .right-sidebar))::after {
+                content: "";
+                order: -1;
+                flex: 0 0 var(--side-column);
+            }
         }
 
         @include respond(xl) {
             max-width: 1536px;
-            --left-sidebar-max-width: 9%;
-            --right-sidebar-max-width: 20%;
+            --side-column: 220px;
+        }
+
+        @include respond(2xl) {
+            --side-column: 240px;
         }
     }
 

@@ -1,5 +1,7 @@
 ---
 title: My holy pile of resources
+type: article
+language: en
 description: How I studied programming and art
 slug: my_resources
 date: 2025-10-17

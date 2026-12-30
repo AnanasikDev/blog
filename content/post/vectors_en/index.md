@@ -1,5 +1,7 @@
 ---
 title: Interactive vectors sandbox
+type: article
+language: en
 description: Vectors are often confusing, so I made this interactive sandbox to help people understand them better!
 slug: vectors_en
 date: 2026-02-17
@@ -8,6 +10,7 @@ categories:
 tags:
     - English
     - Webapp
+    - Math
 ---
 
 Vectors are fundamental to game programming. Understanding of them allows for flexible, efficient and clean code. In simple terms, a vector is a list of numbers which can be interpreted as a point in space or a direction.

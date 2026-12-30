@@ -1,5 +1,7 @@
 ---
 title: How to setup your own minecraft server Part 2
+type: article
+language: en
 description: Me and my friend wanted to play Minecraft together. This is how we made a server.
 slug: how_to_make_a_minecraft_server_2
 date: 2026-04-19

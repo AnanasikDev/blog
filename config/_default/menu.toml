@@ -39,17 +39,26 @@ url = "https://ananasikdeveloper.itch.io/"
 [social.params]
 icon = "brand-itchdotio"
 
+# Order, top to bottom: Home 1, Portfolio 2, Read 3, Apps 4, Archives 5, Search 6
+# (Home, Archives and Search get their weight from their own page's front matter.)
 [[main]]
     name = "Portfolio"
     url = "/gallery"
-    weight = 30
+    weight = 2
     [main.params]
         icon = "portfolio"
 
 [[main]]
+    name = "Read"
+    url = "/read"
+    weight = 3
+    [main.params]
+        icon = "read"
+
+[[main]]
     name = "Apps"
     url = "/apps"
-    weight = 31
+    weight = 4
     [main.params]
         icon = "apps"
         

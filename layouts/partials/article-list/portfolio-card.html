@@ -1,0 +1,47 @@
+{{- /*
+  A project card on the Portfolio page. Every card has the same size: the cover is scaled
+  to fill a 16:10 frame, stretched if needed, never cropped (the post's own cover and its
+  coverHeight are not changed); several covers slide on hover. The title is cut
+  at 2 lines, the description at 3 and the tags at one. Between title and description:
+  the project date, if [portfolio] showDate is on in params.toml (format: dateFormat there;
+  date: the post's `projectDate:`, else its `date:`).
+*/ -}}
+{{- $covers := partial "helper/covers" . -}}
+<a class="portfolio-card" href="{{ .RelPermalink }}" style="{{ printf "--pop-color: %v" (partial "helper/card-hue" .) | safeCSS }}"{{ with .Params.language }} lang="{{ . }}"{{ end }}>
+    <div class="portfolio-card-art cover-frame">
+        {{- with $covers -}}
+            <div class="cover-slides"{{ if gt (len $covers) 1 }} data-cover-slides{{ end }}>
+                {{- range $i, $c := $covers -}}
+                    {{- partial "helper/cover-img" (dict "cover" $c "op" "resize" "spec" "800x" "lazy" (eq $i 0)) -}}
+                {{- end -}}
+            </div>
+        {{- else -}}
+            <span class="portfolio-card-glyph" aria-hidden="true">{{ upper (substr .Title 0 1) }}</span>
+        {{- end -}}
+    </div>
+    <div class="portfolio-card-body">
+        <h3 class="portfolio-card-title">{{ .Title }}</h3>
+        {{- /* project date: [portfolio] showDate / dateFormat in config/_default/params.toml */ -}}
+        {{- $pp := site.Params.portfolio | default dict -}}
+        {{- if $pp.showDate -}}
+            {{- $fmt := $pp.dateFormat | default "2006" -}}
+            {{- $text := "" -}}
+            {{- with .Params.projectDate -}}
+                {{- $raw := printf "%v" . -}}
+                {{- if findRE `^\d{1,4}$` $raw -}}
+                    {{- $text = $raw -}}{{/* a bare year: YAML reads it as a number, show as written */}}
+                {{- else -}}
+                    {{- $t := try (time.AsTime .) -}}
+                    {{- if $t.Err }}{{ $text = $raw }}{{ else }}{{ $text = $t.Value | time.Format $fmt }}{{ end -}}
+                {{- end -}}
+            {{- else -}}
+                {{- $text = .Date | time.Format $fmt -}}
+            {{- end }}
+        <p class="portfolio-card-date">{{ $text }}</p>
+        {{- end }}
+        {{ with .Description }}<p class="portfolio-card-desc">{{ . }}</p>{{ end }}
+        {{ with partial "helper/page-tags" . }}
+            <p class="portfolio-card-tags">{{ range $i, $t := . }}{{ if $i }} · {{ end }}{{ $t.LinkTitle }}{{ end }}</p>
+        {{ end }}
+    </div>
+</a>

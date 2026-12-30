@@ -1,5 +1,7 @@
 ---
 title: C# Boost
+type: project
+language: en
 description: My first project in C#
 slug: csharp_boost
 date: 2020-11-04

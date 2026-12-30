@@ -1,6 +1,12 @@
 // Standalone app pages (layouts/_default/app.html, `layout: app` in front matter).
 // The page content sits straight on the site background, with its own text size.
 
+// Apps keep the full width next to the left sidebar: no empty balancing column
+// on the right (see grid.scss).
+body.app-page .container.extended::after {
+    display: none;
+}
+
 .app-page {
     // Text size for apps. Apps that size their text from it (NumKit does, via
     // --nk-rem) scale cleanly; other apps at least inherit it as their base size.

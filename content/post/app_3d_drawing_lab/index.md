@@ -1,5 +1,7 @@
 ---
 title: WebApp 3D Drawing Lab
+type: app
+language: en
 slug: app_3d_drawing_lab
 date: 2026-12-12
 readTime: false

@@ -1,0 +1,20 @@
+{{- /*
+  All of a page's covers: front matter `image:` as one file or a list, e.g.
+      image: cover.png
+      image: [cover1.png, cover2.png, cover3.png]
+  Returns a list of results like helper/image ("exists", "permalink", "resource"); empty when
+  there is no cover. With more than one, list cards slide through them on hover (the interval is
+  [covers] slideInterval in config/_default/params.toml; the script is in footer/custom.html).
+  Usage: partial "helper/covers" .
+*/ -}}
+{{- $field := default "image" site.Params.featuredImageField -}}
+{{- $value := index .Params $field -}}
+{{- $values := cond (reflect.IsSlice $value) $value (cond (ne $value nil) (slice $value) slice) -}}
+{{- $out := slice -}}
+{{- range $values -}}
+    {{- if . -}}
+        {{- $r := partial "helper/image" (dict "Context" $ "Type" "articleList" "Value" .) -}}
+        {{- if $r.exists }}{{ $out = $out | append $r }}{{ end -}}
+    {{- end -}}
+{{- end -}}
+{{- return $out -}}

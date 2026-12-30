@@ -1,16 +1,15 @@
-{{- $image := partialCached "helper/image" (dict "Context" . "Type" "articleList") .RelPermalink "articleList" -}}
+{{- $covers := partial "helper/covers" . -}}
 {{- $title := .Params.appTitle | default (replaceRE `^(?i)web\s*app\s*[-–—:]\s*` "" .Title) -}}
 {{- $hue := partial "helper/card-hue" . -}}{{/* a colour, despite the name */}}
 {{- $glyph := .Params.appIcon | default (upper (substr $title 0 1)) -}}
-<a class="app-card" href="{{ .RelPermalink }}" style="{{ printf "--pop-color: %v" $hue | safeCSS }}">
-    <div class="app-card-art">
-        {{- if $image.exists -}}
-            {{- if and $image.resource (ne $image.resource.MediaType.SubType "svg") -}}
-                {{- $thumb := $image.resource.Fill "800x450 smart" -}}
-                <img src="{{ $thumb.RelPermalink }}" width="{{ $thumb.Width }}" height="{{ $thumb.Height }}" loading="lazy" alt="">
-            {{- else -}}
-                <img src="{{ $image.permalink }}" loading="lazy" alt="">
-            {{- end -}}
+<a class="app-card" href="{{ .RelPermalink }}" style="{{ printf "--pop-color: %v" $hue | safeCSS }}"{{ with .Params.language }} lang="{{ . }}"{{ end }}>
+    <div class="app-card-art cover-frame">
+        {{- with $covers -}}
+            <div class="cover-slides"{{ if gt (len $covers) 1 }} data-cover-slides{{ end }}>
+                {{- range $i, $c := $covers -}}
+                    {{- partial "helper/cover-img" (dict "cover" $c "op" "fill" "spec" "800x450 smart" "lazy" (eq $i 0)) -}}
+                {{- end -}}
+            </div>
         {{- else -}}
             <span class="app-card-glyph" aria-hidden="true">{{ $glyph }}</span>
         {{- end -}}

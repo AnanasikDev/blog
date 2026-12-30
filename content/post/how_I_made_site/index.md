@@ -1,5 +1,7 @@
 ---
 title: How I made this website
+type: article
+language: en
 description: I want to share how I made this website
 slug: how_i_made_site
 date: 2025-12-01

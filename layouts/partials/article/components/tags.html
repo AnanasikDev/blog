@@ -1,6 +1,6 @@
 {{ if .Params.Tags }}
     <section class="article-tags">
-        {{ range (.GetTerms "tags") }}
+        {{ range (partial "helper/page-tags" .) }}
             <a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>
         {{ end }}
     </section>

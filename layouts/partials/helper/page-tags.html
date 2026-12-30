@@ -1,0 +1,24 @@
+{{- /*
+  A page's tags, in the site-wide order set by `tagOrder` in config/_default/params.toml:
+    "count" (default): most used tags first, the same order as the tag cloud
+    "alpha":           A to Z
+    "page":            as written in the page's front matter
+  Usage: {{ range partial "helper/page-tags" . }} ... {{ end }}   (each item is the tag's page)
+*/ -}}
+{{- $terms := .GetTerms "tags" -}}
+{{- $order := site.Params.tagOrder | default "count" -}}
+{{- if eq $order "alpha" -}}
+    {{- $terms = sort $terms "LinkTitle" -}}
+{{- else if eq $order "count" -}}
+    {{- $rank := partialCached "helper/tag-rank" site -}}
+    {{- $items := slice -}}
+    {{- range $terms -}}
+        {{- $items = $items | append (dict "rank" (index $rank .RelPermalink | default 100000) "term" .) -}}
+    {{- end -}}
+    {{- $sorted := slice -}}
+    {{- range sort $items "rank" -}}
+        {{- $sorted = $sorted | append .term -}}
+    {{- end -}}
+    {{- $terms = $sorted -}}
+{{- end -}}
+{{- return $terms -}}

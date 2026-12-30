@@ -190,3 +190,25 @@ $defaultTagColors: #fff, #fff, #fff, #fff, #fff;
     --container-padding: 15px;
     --widget-separation: var(--section-separation);
 }
+
+/*
+*   Page types (`type:` in front matter): card ribbon and hover glow.
+*   See layouts/partials/helper/card-hue.html.
+*/
+:root {
+    --type-app: #3f8a84;      // teal
+    --type-article: #4f6fa8;  // blue
+    --type-fiction: #a05a7e;  // plum
+    --type-project: #b07d33;  // ochre
+    --type-none: #9aa0a6;     // grey: no type set
+
+    --type-ribbon-width: 6px;
+
+    &[data-scheme="dark"] {
+        --type-app: #66b3ab;
+        --type-article: #8aa6d8;
+        --type-fiction: #cf93b3;
+        --type-project: #d9ad66;
+        --type-none: #7a7f85;
+    }
+}

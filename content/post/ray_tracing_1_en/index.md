@@ -1,5 +1,7 @@
 ---
 title: CPU ray tracing
+type: project
+language: en
 description: Y1C Introduction into the wonderful world of ray tracing!
 slug: ray_tracing_1_en
 date: 2026-03-30
@@ -12,6 +14,7 @@ categories:
 tags:
     - Programming
     - English
+    - C++
 ---
 
 My Year 1 Block C BUAS project - I scored 94/100 for it.

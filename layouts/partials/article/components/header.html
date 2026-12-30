@@ -1,34 +1,18 @@
 <header class="article-header">
-    {{- $image := partialCached "helper/image" (dict "Context" . "Type" "article") .RelPermalink "article" -}}
-    {{ if $image.exists }}
-        {{ $height := default "" .Params.coverHeight}}
-        <div class="article-image-{{$height}}">
-            <a href="{{ .RelPermalink }}">
-                {{ if $image.resource }}
-                    {{- $Permalink := $image.resource.RelPermalink -}}
-                    {{- $Width := $image.resource.Width -}}
-                    {{- $coverHeight := .Params.coverHeight -}}
-                    {{- $Height := $image.resource.Height -}}
-                    {{- $Srcset := "" -}}
-                    
-                    {{- if (default true .Page.Site.Params.imageProcessing.cover.enabled) -}}
-                        {{- $thumbnail := $image.resource.Resize "800x" -}}
-                        {{- $thumbnailRetina := $image.resource.Resize "1600x" -}}
-                        {{- $Srcset = printf "%s 800w, %s 1600w" $thumbnail.RelPermalink $thumbnailRetina.RelPermalink -}}
-                        {{- $Permalink = $thumbnail.RelPermalink -}}
-                        {{- $Width = $thumbnail.Width -}}
-                        {{- $Height = $thumbnail.Height -}}
+    {{- /* In lists (home, Read, sections) every cover is included and they slide on hover;
+           on the opened page only the first is shown. */ -}}
+    {{- $covers := partial "helper/covers" . -}}
+    {{- $inList := ne page.RelPermalink .RelPermalink -}}
+    {{- if not $inList }}{{ $covers = first 1 $covers }}{{ end -}}
+    {{ with $covers }}
+        {{ $height := default "" $.Params.coverHeight }}
+        <div class="article-image-{{ $height }} cover-frame">
+            <a href="{{ $.RelPermalink }}">
+                <div class="cover-slides"{{ if gt (len $covers) 1 }} data-cover-slides{{ end }}>
+                    {{- range $i, $c := $covers -}}
+                        {{- partial "helper/cover-img" (dict "cover" $c "op" "resize" "spec" "800x" "retina" "1600x" "lazy" (eq $i 0) "alt" (printf "Featured image of post %s" $.Title)) -}}
                     {{- end -}}
-
-                    <img src="{{ $Permalink }}"
-                        {{ with $Srcset }}srcset="{{ . }}"{{ end }}
-                        width="{{ $Width }}" 
-                        height="{{ $Height }}" 
-                        loading="lazy"
-                        alt="Featured image of post {{ .Title }}" />
-                {{ else }}
-                    <img src="{{ $image.permalink }}" loading="lazy" alt="Featured image of post {{ .Title }}" />
-                {{ end }}
+                </div>
             </a>
         </div>
     {{ end }}

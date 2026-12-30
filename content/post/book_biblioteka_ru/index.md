@@ -1,5 +1,7 @@
 ---
 title: Библиотека
+type: fiction
+language: ru
 description:
 slug: book_biblioteka_ru
 date: 2025-04-19

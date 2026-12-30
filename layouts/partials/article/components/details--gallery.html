@@ -27,7 +27,7 @@
     <footer class="article-tags">
         <div>
             {{ partial "helper/icon" "tag" }}
-            {{ $tags := .GetTerms "tags" }}
+            {{ $tags := partial "helper/page-tags" . }}
             {{ $count := len $tags }}
             {{ range $index, $tag := $tags }}
                 {{ if $index }}, {{ end }}

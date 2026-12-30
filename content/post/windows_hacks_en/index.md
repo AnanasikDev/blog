@@ -1,5 +1,7 @@
 ---
 title: Windows hacks and tricks
+type: article
+language: en
 description: Stupid problems create stupid solutions...
 slug: windows_hacks
 date: 2026-02-20

@@ -1,5 +1,7 @@
 ---
 title: WebApp Planner
+type: app
+language: en
 slug: app_planner
 date: 2026-12-10
 readTime: false

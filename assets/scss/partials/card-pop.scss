@@ -1,8 +1,26 @@
-// Shared card hover: lift, gentle image zoom and a glow in the card's own colour.
-// The colour comes from --pop-color, set per card by layouts/partials/helper/card-hue.html.
+// Cards in lists: a ribbon on the left edge in the page type's colour, and a quiet
+// hover (small lift, faint glow in that same colour).
+// The colour comes from --pop-color, set per card by layouts/partials/helper/card-hue.html
+// from the page's `type:`; the palette is --type-* in variables.scss.
+// None of this applies to an opened page (.main-article is not in these lists).
 
-@mixin card-pop($lift: 4px, $zoom: 1.05) {
+@mixin card-pop($lift: 2px, $zoom: 1.015) {
+    position: relative;
     transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease;
+
+    // the ribbon, from the very left border, full height; the card's rounded
+    // corners and overflow:hidden clip it
+    &::before {
+        content: "";
+        position: absolute;
+        z-index: 2;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--type-ribbon-width, 6px);
+        background: var(--pop-color, var(--type-none));
+        pointer-events: none;
+    }
 
     img {
         transition: transform 0.4s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -11,7 +29,9 @@
     &:hover,
     &:focus-within {
         transform: translateY(-#{$lift});
-        box-shadow: var(--shadow-l2), 0 18px 40px -18px var(--pop-color, #4e767d);
+        box-shadow:
+            var(--shadow-l1),
+            0 8px 22px -12px color-mix(in srgb, var(--pop-color, var(--type-none)) 70%, transparent);
 
         img {
             transform: scale($zoom);
@@ -27,14 +47,124 @@
     }
 }
 
-// Home page and section lists (big cards: a smaller zoom so the cover barely moves)
-.article-list article { @include card-pop(4px, 1.03); }
+// Home page, Read and section lists (big cards: the cover barely moves)
+.article-list article { @include card-pop(2px, 1.01); }
 
-// Related content, archives, subsections
-.article-list--tile article { @include card-pop(4px, 1.06); }
+// Related content, archives' subsections
+.article-list--tile article { @include card-pop(2px, 1.02); }
 
 // Portfolio gallery
-.article-gallery article { @include card-pop(5px, 1.06); }
+.article-gallery article { @include card-pop(2px, 1.02); }
+
+// Portfolio page
+.portfolio-card { @include card-pop(2px, 1.02); }
 
 // App overview
-.app-card { @include card-pop(4px, 1.06); }
+.app-card { @include card-pop(2px, 1.02); }
+
+// Archives: rows inside one card, so only the ribbon and a faint tint, no lift
+.article-list--compact article {
+    position: relative;
+
+    &::before {
+        content: "";
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        left: 0;
+        width: var(--type-ribbon-width, 6px);
+        background: var(--pop-color, var(--type-none));
+        pointer-events: none;
+    }
+
+    & > a {
+        transition: background-color 0.2s ease;
+    }
+
+    &:hover > a,
+    &:focus-within > a {
+        background-color: color-mix(in srgb, var(--pop-color, var(--type-none)) 8%, transparent);
+    }
+}
+
+// Colour key (Read page header)
+.type-legend {
+    display: flex;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 6px 18px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+    font-size: 1.4rem;
+    color: var(--card-text-color-secondary);
+
+    li {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+
+        &::before {
+            content: "";
+            width: var(--type-ribbon-width, 6px);
+            height: 1.6em;
+            border-radius: 2px;
+            background: var(--pop-color);
+        }
+    }
+}
+
+.read-header {
+    text-align: center;
+    padding: 10px 0 5px;
+
+    .read-title {
+        margin: 0;
+        font-size: 3.2rem;
+        color: var(--card-text-color-main);
+    }
+    .read-subtitle {
+        margin: 8px 0 0;
+        font-size: 1.6rem;
+        color: var(--card-text-color-secondary);
+    }
+}
+
+// keep the archive rows' ribbons inside the card's rounded corners
+.article-list--compact {
+    overflow: hidden;
+}
+
+// Portfolio: the cards are a fixed 20% wide, so centre the rows in the (centred) column
+.article-gallery {
+    justify-content: center;
+}
+
+// Images start right of the ribbon instead of under it
+.article-list article,
+.app-card,
+.portfolio-card {
+    padding-left: var(--type-ribbon-width, 6px);
+}
+
+.article-list--tile article .article-image {
+    left: var(--type-ribbon-width, 6px);
+    width: calc(100% - var(--type-ribbon-width, 6px));
+}
+
+// Several covers (`image:` as a list): a strip that slides on hover, see footer/custom.html.
+// The frame clips, the strip moves; with one cover it simply holds that one image.
+.cover-frame {
+    overflow: hidden;
+}
+
+.cover-slides {
+    display: flex;
+    width: 100%;
+    height: 100%;
+
+    & > img {
+        flex: 0 0 100%;
+        min-width: 100%;
+    }
+}

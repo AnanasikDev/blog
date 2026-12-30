@@ -1,6 +1,10 @@
 {{ $result := dict "exists" false "permalink" nil "resource" nil "isDefault" false }}
 {{ $imageField := default "image" .Context.Site.Params.featuredImageField }}
 {{ $imageValue := index .Context.Params $imageField }}
+{{/* `image:` may be a list of covers (they slide on hover in lists, see helper/covers):
+     everything that wants one cover takes the first. "Value" picks a given one. */}}
+{{ if reflect.IsSlice $imageValue }}{{ $imageValue = index $imageValue 0 }}{{ end }}
+{{ with .Value }}{{ $imageValue = . }}{{ end }}
 
 {{ if $imageValue }}
     <!-- If page has `image` field set -->

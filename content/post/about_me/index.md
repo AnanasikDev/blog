@@ -1,5 +1,7 @@
 ---
 title: Hi there👋
+type: article
+language: en
 description: I am AnanSeek4Jam - a young enthusiast with passion for game development, programming and art
 slug: about_me
 date: 2021-06-18

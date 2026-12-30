@@ -1,6 +1,8 @@
 ---
 title: Pentafox Engine
-description: Y2A Buas project - Pentafox Game Engine
+type: project
+language: en
+description: Play Station 5 and PC game engine with asset cooking, module management and hot reload
 slug: pentafox
 date: 2026-11-04
 image: img3.png
@@ -16,6 +18,8 @@ tags:
     - C++
     - 3D
 ---
+
+Project was made as a Year 2 Block A work at Breda University of Applied Sciences. 
 
 ## Gallery
 

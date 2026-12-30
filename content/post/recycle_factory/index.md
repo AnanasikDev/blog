@@ -1,8 +1,11 @@
 ---
 title: Recycle factory
-description: Intake project I made for Saxion University
+type: project
+language: en
+description: Factory-building garbage sorting and recycling game with economy and sandbox
 slug: recycle_factory
 date: 2026-03-30
+projectDate: "2025"
 image: img6.png
 coverHeight: full
 categories:
@@ -12,6 +15,7 @@ categories:
 tags:
     - Programming
     - English
+    - C#
 seealso:
     - https://github.com/AnanasikDev/RecycleFactory | github | brand-github | showInList
     - https://ananasikdeveloper.itch.io/recycle-factory | Itch.io | brand-itchdotio | showInList

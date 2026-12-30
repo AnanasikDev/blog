@@ -22,3 +22,59 @@
         update();
     })();
 </script>
+<script>
+    // Several covers on a card (`image:` as a list, see helper/covers): while the card is
+    // hovered or focused they slide by in a loop. Timing: [covers] in params.toml.
+    (function () {
+        var strips = document.querySelectorAll("[data-cover-slides]");
+        if (!strips.length) return;
+        var INTERVAL = {{ site.Params.covers.slideInterval | default 1.5 }} * 1000;
+        var DURATION = {{ site.Params.covers.slideDuration | default 0.6 }};
+        var still = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+        strips.forEach(function (strip) {
+            var card = strip.closest("article, .app-card, .portfolio-card") || strip.parentElement;
+            var count = strip.children.length;
+            var at = 0, timer = null, loaded = false;
+            // a copy of the first cover at the end, so the loop never runs backwards
+            var copy = strip.children[0].cloneNode(true);
+            copy.removeAttribute("loading");
+            copy.setAttribute("aria-hidden", "true");
+            strip.appendChild(copy);
+
+            function show(i, animate) {
+                strip.style.transition = animate && !still ? "transform " + DURATION + "s ease" : "none";
+                strip.style.transform = "translateX(" + (-100 * i) + "%)";
+                at = i;
+            }
+            strip.addEventListener("transitionend", function () {
+                if (at === count) show(0, false);
+            });
+            function loadAll() {
+                if (loaded) return;
+                loaded = true;
+                strip.querySelectorAll("img[data-src]").forEach(function (img) {
+                    if (img.dataset.srcset) img.srcset = img.dataset.srcset;
+                    img.src = img.dataset.src;
+                });
+            }
+            function next() {
+                if (still) show((at + 1) % count, false);
+                else show(at + 1, true);
+            }
+            function start() {
+                loadAll();
+                if (!timer) timer = setInterval(next, INTERVAL);
+            }
+            function stop() {
+                clearInterval(timer);
+                timer = null;
+                show(0, at !== 0 && at !== count);
+            }
+            card.addEventListener("mouseenter", start);
+            card.addEventListener("mouseleave", stop);
+            card.addEventListener("focusin", start);
+            card.addEventListener("focusout", stop);
+        });
+    })();
+</script>

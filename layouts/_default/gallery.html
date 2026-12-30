@@ -1,13 +1,72 @@
+{{- /*
+  Portfolio (content/gallery/_index.md, layout: gallery). No side panels: a link back to
+  the blog, the avatar with name, taglines and links (front matter `name`, `tagline`,
+  `tagline2`, `links`), the
+  page's markdown (about me, skills), then the projects: posts in the category
+  "Portfolio", all cards the same size.
+*/ -}}
+
+{{ define "body-class" }}portfolio-page{{ end }}
+
+{{/* No left panel. The {{ "" }} matters: Go ignores a define with an empty body. */}}
+{{ define "left-sidebar" }}{{ "" }}{{ end }}
+
 {{ define "main" }}
-    {{ $pages := where .Site.RegularPages "Type" "in" .Site.Params.mainSections }}
+    <nav class="portfolio-nav">
+        <a href="{{ .Site.Home.RelPermalink }}">{{ partial "helper/icon" "arrow-back" }}<span>Blog</span></a>
+    </nav>
+
+    <header class="portfolio-hero">
+        {{ with .Site.Params.sidebar.avatar }}
+            {{ $src := .src }}
+            {{ if .local }}
+                {{ with resources.Get .src }}{{ $src = (.Fill "320x320 Center").RelPermalink }}{{ end }}
+            {{ end }}
+            <img class="portfolio-avatar" src="{{ $src }}" width="160" height="160" alt="">
+        {{ end }}
+        <h1 class="portfolio-name">{{ .Params.name | default .Site.Title }}</h1>
+        {{ with .Params.tagline | default .Site.Params.sidebar.subtitle }}<p class="portfolio-tagline">{{ . }}</p>{{ end }}
+        {{ with .Params.tagline2 }}<p class="portfolio-tagline portfolio-tagline--second">{{ . }}</p>{{ end }}
+        {{/* links: front matter `links:` (name, url, optional icon from assets/icons) */}}
+        {{ with .Params.links }}
+            <ul class="portfolio-social">
+                {{ range . }}
+                    {{ $name := .name | default .url }}
+                    {{ $icon := "" }}
+                    {{ with .icon }}
+                        {{ if resources.GetMatch (printf "icons/%s.svg" .) }}
+                            {{ $icon = . }}
+                        {{ else }}
+                            {{ warnf "Portfolio link %q: there is no icon %q in assets/icons, showing the name instead" $name . }}
+                        {{ end }}
+                    {{ end }}
+                    <li><a href="{{ .url }}" target="_blank" rel="me noopener" title="{{ $name }}"{{ if $icon }} aria-label="{{ $name }}"{{ else }} class="portfolio-link-text"{{ end }}>
+                        {{ if $icon }}
+                            {{ partial "helper/icon" $icon }}
+                        {{ else }}
+                            {{ partial "helper/icon" "link" }}<span>{{ $name }}</span>
+                        {{ end }}
+                    </a></li>
+                {{ end }}
+            </ul>
+        {{ end }}
+    </header>
+
+    {{ with .Content }}
+        <section class="portfolio-about">{{ . }}</section>
+    {{ end }}
+
+    {{ $pages := where .Site.RegularPages "Section" "in" .Site.Params.mainSections }}
     {{ $notHidden := where $pages "Params.hidden" "!=" true }}
     {{ $portfolio := where $notHidden "Params.Categories" "intersect" (slice "Portfolio") }}
-    {{ $filtered := $portfolio }}
-    {{ $pag := .Paginate ($filtered) }}
-    <section class="article-gallery">
-        {{ range $index, $element := $pag.Pages }}
-            {{ partial "article-list/gallery" . }}
-        {{ end }}
+    {{ $pag := .Paginate $portfolio 24 }}
+    <section class="portfolio-projects">
+        <h2 class="portfolio-heading">Projects</h2>
+        <div class="portfolio-grid">
+            {{ range $pag.Pages }}
+                {{ partial "article-list/portfolio-card" . }}
+            {{ end }}
+        </div>
     </section>
 
     {{- partial "pagination.html" . -}}

@@ -1,18 +1,22 @@
 ---
 title: The Swap Engage - The Story
+type: project
+language: en
 description: The story of development of my earliest large project
 slug: the_swap_engage_story_en
 date: 2025-10-17
+projectDate: "2021 – 2022"
 image: posts/the_swap_engage/cover.jpg
 coverHeight: full
 categories:
     - Programming
-    - Russian
+    - English
     - Portfolio
 tags:
+    - English
     - Programming
     - Unity
-    - Russian
+    - C#
 seealso:
      - https://youtu.be/TTxDh-AFe1Y?si=2WTuKmUO55Slflls | Watch on Youtube (ru) | brand-youtube | showInList
      - https://ananasikdev.github.io/TheSwapEngageWeb/ | Visit website | brand-github | showInList

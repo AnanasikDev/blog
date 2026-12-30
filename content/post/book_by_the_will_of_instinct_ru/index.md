@@ -1,5 +1,7 @@
 ---
 title: По воле инстинкта
+type: fiction
+language: ru
 description: Филосовский взгляд на сущность любви, обыгранный в мире людей и фурри. Подростковая проза, романтика, университет, фантастика.
 slug: book_by_the_will_of_instinct_ru
 image: cover2.jpg

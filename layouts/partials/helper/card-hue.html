@@ -1,5 +1,12 @@
 {{- /*
-  The colour of a page's card glow (and app tile).
+  The colour of a page's card: its ribbon, its hover glow and its app tile.
+  It follows the page's `type:` front matter (app, article, fiction or project);
+  the colours themselves are --type-* in assets/scss/variables.scss.
+  Pages without one of those types (or not pages at all, like category tiles) get --type-none.
   Usage: style="--pop-color: {{ partial "helper/card-hue" . }}"
 */ -}}
-{{- return "#4e767d" -}}
+{{- $type := "none" -}}
+{{- if and .IsPage (in (slice "app" "article" "fiction" "project") .Type) -}}
+    {{- $type = .Type -}}
+{{- end -}}
+{{- return printf "var(--type-%s)" $type -}}

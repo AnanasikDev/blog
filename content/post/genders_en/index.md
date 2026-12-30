@@ -1,5 +1,7 @@
 ---
 title: Gender, sex, gender identity, society
+type: article
+language: en
 description: My thoughts about genders
 slug: genders
 date: 2026-07-10

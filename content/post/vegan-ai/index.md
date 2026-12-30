@@ -1,5 +1,7 @@
 ---
 title: Vegan AI
+type: article
+language: en
 description: Like with veganism, people start putting non-economical value into digital products. My thoughts about it.
 slug: vegai
 date: 2026-11-07

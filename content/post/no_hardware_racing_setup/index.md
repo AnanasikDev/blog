@@ -1,5 +1,7 @@
 ---
 title: How I made my own steering wheel using only my laptop
+type: article
+language: en
 description: I really wanted to play Horza Horizon 4 with a wheel... so I made one.
 slug: no_hardware_racing_setup
 date: 2024-11-20
@@ -11,7 +13,6 @@ tags:
     - Programming
     - Python
     - Computer Vision
-    - Proof of concept
     - Essay
     - English
 ---

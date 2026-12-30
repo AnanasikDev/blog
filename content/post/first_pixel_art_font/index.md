@@ -1,5 +1,7 @@
 ---
 title: My first font!
+type: project
+language: en
 description: How I made my first own pixel art font
 slug: first_pixel_art_font
 image: images/cover.png
